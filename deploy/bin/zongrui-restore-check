@@ -1,0 +1,19 @@
+#!/usr/bin/env bash
+# Monthly: restore the latest backup into a temp dir and verify it — database
+# integrity, the tables the site needs, and every media file's checksum.
+set -euo pipefail
+umask 077
+
+CACHE_DIR="${ZR_BACKUP_CACHE_DIR:-/var/cache/zongrui-backup}"
+exec 9>"${CACHE_DIR}/restic-operation.lock"
+flock --exclusive --wait 21600 9
+
+WORK_DIR="$(mktemp -d /var/tmp/zongrui-restore.XXXXXX)"
+trap 'rm -rf "${WORK_DIR}"' EXIT
+
+restic restore latest --tag zongrui-site --target "${WORK_DIR}"
+DATABASE="${WORK_DIR}${CACHE_DIR}/staging/site.db"
+MEDIA_DIR="${WORK_DIR}/var/lib/zongrui/media"
+[[ -f "${DATABASE}" ]] || { echo "restored snapshot does not contain the database" >&2; exit 1; }
+
+/srv/zongrui/current/bin/zongrui verify-backup "${DATABASE}" "${MEDIA_DIR}"

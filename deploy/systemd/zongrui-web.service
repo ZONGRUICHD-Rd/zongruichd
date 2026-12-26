@@ -1,0 +1,41 @@
+[Unit]
+Description=zongrui.org pages (Astro)
+After=network.target zongrui.service
+
+[Service]
+Type=simple
+User=zongrui
+Group=zongrui
+WorkingDirectory=/srv/zongrui/current/web
+# It renders public pages only and gets no secrets.
+Environment=NODE_ENV=production HOST=127.0.0.1 PORT=18233
+Environment=ZR_API_ORIGIN=http://127.0.0.1:18232
+ExecStart=/srv/zongrui/node/bin/node dist/server/entry.mjs
+Restart=on-failure
+RestartSec=3s
+TimeoutStopSec=20s
+UMask=0027
+
+NoNewPrivileges=true
+PrivateDevices=true
+PrivateTmp=true
+ProtectClock=true
+ProtectControlGroups=true
+ProtectHome=true
+ProtectHostname=true
+ProtectKernelLogs=true
+ProtectKernelModules=true
+ProtectKernelTunables=true
+ProtectSystem=strict
+InaccessiblePaths=/var/lib/zongrui /etc/zongrui
+CapabilityBoundingSet=
+AmbientCapabilities=
+LockPersonality=true
+RemoveIPC=true
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+RestrictNamespaces=true
+RestrictRealtime=true
+SystemCallArchitectures=native
+
+[Install]
+WantedBy=multi-user.target

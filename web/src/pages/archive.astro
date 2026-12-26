@@ -1,14 +1,18 @@
 ---
-import ArchivePanel from "@components/ArchivePanel.svelte";
+import ArchivePanel from "@components/ArchivePanel.astro";
 import I18nKey from "@i18n/i18nKey";
 import { i18n } from "@i18n/translation";
 import MainGridLayout from "@layouts/MainGridLayout.astro";
-import { getSortedPostsList } from "../utils/content-utils";
+import { getArchive } from "../utils/api-server";
 
-const sortedPostsList = await getSortedPostsList();
+const wanted = Astro.url.searchParams.getAll("tag");
+const posts = (await getArchive()).filter(
+	(post) => !wanted.length || post.tags.some((tag) => wanted.includes(tag)),
+);
 ---
 
 <MainGridLayout title={i18n(I18nKey.archive)}>
-    <ArchivePanel sortedPosts={sortedPostsList} client:only="svelte"></ArchivePanel>
+    {posts.length > 0
+        ? <ArchivePanel posts={posts} />
+        : <div class="card-base px-9 py-6 text-75">{wanted.length ? "这个标签下还没有文章。" : "还没有文章。"}</div>}
 </MainGridLayout>
-

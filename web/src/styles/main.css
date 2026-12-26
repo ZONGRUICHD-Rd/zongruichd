@@ -55,6 +55,26 @@
         text-[var(--btn-content)] dark:text-white/75
     }
 
+    .button, .button-solid {
+        @apply btn-regular h-10 px-4 gap-2 rounded-lg font-bold whitespace-nowrap cursor-pointer active:scale-95;
+        &:disabled {
+            @apply opacity-50 pointer-events-none
+        }
+    }
+    .button-solid {
+        @apply bg-[var(--primary)] hover:bg-[var(--primary)] active:bg-[var(--primary)] text-white dark:text-black/75 hover:brightness-105
+    }
+    .title-mark {
+        @apply font-bold text-lg text-90 relative ml-3 before:w-1 before:h-4 before:rounded-md before:bg-[var(--primary)]
+        before:absolute before:-left-3 before:top-[0.4rem]
+    }
+
+    .field {
+        @apply transition block w-full mt-1 px-3 py-2 rounded-lg text-base text-90 outline-0 border border-transparent
+        bg-black/[0.04] hover:bg-black/[0.06] focus:bg-black/[0.06] focus:border-[var(--primary)]
+        dark:bg-white/5 dark:hover:bg-white/10 dark:focus:bg-white/10
+    }
+
     .link-underline {
         @apply transition underline decoration-2 decoration-dashed decoration-[var(--link-underline)]
         hover:decoration-[var(--link-hover)] active:decoration-[var(--link-active)] underline-offset-[0.25rem]

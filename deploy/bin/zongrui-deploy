@@ -1,0 +1,207 @@
+#!/usr/bin/env bash
+# Build and release one commit from the bare repository.
+#
+#   sudo zongrui-deploy [<commit-ish>]      (default: main)
+#
+# Called by the post-receive hook on every push to main. Steps: export the
+# commit into a new release directory, build the API and the frontend, back up
+# the database, migrate it, switch the `current` symlink and the systemd units,
+# restart, health-check. If the new release does not come up, the previous
+# release with its units, and the database if it was migrated, are put back.
+set -euo pipefail
+umask 022
+
+BASE=/srv/zongrui
+REPO="$BASE/repo.git"
+ENV_FILE=/etc/zongrui/site.env
+DATA=/var/lib/zongrui
+DB="$DATA/db/site.db"
+BACKUPS="$DATA/deploy-backups"
+APP_USER=zongrui
+KEEP_RELEASES=5
+KEEP_BACKUPS=10
+PNPM=9.14.4
+BUILD_LOG=/var/log/zongrui-build.log
+
+log() { printf '\033[1m[deploy]\033[0m %s\n' "$*"; }
+die() { printf '\033[31m[deploy] %s\033[0m\n' "$*" >&2; exit 1; }
+
+[[ $EUID -eq 0 ]] || die "run as root (sudo zongrui-deploy)"
+[[ -x "$BASE/rust/cargo/bin/cargo" && -x "$BASE/node/bin/node" ]] || die "build tools are missing; run deploy/bootstrap.sh first"
+exec 9>/run/lock/zongrui-deploy.lock
+flock -n 9 || die "another deploy is running"
+
+REV="${1:-main}"
+# git runs as the repository owner: as root it would refuse the repo
+# ("dubious ownership") unless invoked through sudo.
+SHA="$(runuser -u "$APP_USER" -- git --git-dir "$REPO" rev-parse --verify --quiet "${REV}^{commit}")"   || die "unknown revision: $REV"
+STAMP="$(date +%Y%m%d-%H%M%S)"
+RELEASE="$BASE/releases/$STAMP-${SHA:0:8}"
+# Empty on the first deploy.
+PREVIOUS="$(readlink -e "$BASE/current" || true)"
+
+as_app() {
+  runuser -u "$APP_USER" -- env HOME="$BASE" PATH="$BASE/rust/cargo/bin:$BASE/node/bin:/usr/bin:/bin" \
+    RUSTUP_HOME="$BASE/rust/rustup" CARGO_HOME="$BASE/rust/cargo" CARGO_TARGET_DIR="$BASE/cargo-target" \
+    npm_config_cache="$BASE/.npm" npm_config_store_dir="$BASE/.pnpm-store" npm_config_update_notifier=false \
+    ASTRO_TELEMETRY_DISABLED=1 CI=true nice -n 10 "$@"
+}
+
+# Runs a command as the app user with the site environment loaded.
+as_app_env() {
+  runuser -u "$APP_USER" -- /bin/bash -c 'set -a; . "$0"; set +a; exec "$@"' "$ENV_FILE" "$@"
+}
+
+log "release ${SHA:0:12} -> $RELEASE"
+install -d -o "$APP_USER" -g "$APP_USER" "$RELEASE"
+runuser -u "$APP_USER" -- git --git-dir "$REPO" archive "$SHA" | runuser -u "$APP_USER" -- tar -x -C "$RELEASE"
+printf '%s\n' "$SHA" > "$RELEASE/REVISION"
+
+cleanup_failed_release() {
+  if [[ "$(readlink -f "$BASE/current" 2>/dev/null)" != "$RELEASE" ]]; then
+    rm -rf "$RELEASE"
+  fi
+}
+trap 'cleanup_failed_release' ERR
+
+# Two jobs, so that a build does not starve the site and its neighbours.
+log "building the API"
+(cd "$RELEASE/api" && as_app cargo build --release --locked --quiet --jobs 2)
+as_app install -D -m 0755 "$BASE/cargo-target/release/zongrui" "$RELEASE/bin/zongrui"
+
+log "building the frontend"
+PUBLIC_URL="$(as_app_env /bin/sh -c 'printf %s "${ZR_PUBLIC_BASE_URL:-https://zongrui.org}"')"
+(
+  cd "$RELEASE/web"
+  as_app npx --yes pnpm@"$PNPM" install --frozen-lockfile --reporter=silent
+  as_app env ZR_PUBLIC_BASE_URL="$PUBLIC_URL" npx --yes pnpm@"$PNPM" run build
+) > "$BUILD_LOG" 2>&1 || { tail -n 40 "$BUILD_LOG"; false; }
+rm -rf "$RELEASE/web/node_modules"
+
+log "backing up the database"
+install -d -o "$APP_USER" -g "$APP_USER" -m 0700 "$BACKUPS"
+SNAPSHOT="$BACKUPS/pre-deploy-$STAMP.db"
+schema() { [[ -f "$DB" ]] && sqlite3 -readonly "$DB" "PRAGMA user_version" || true; }
+if [[ -f "$DB" ]]; then
+  as_app_env "$RELEASE/bin/zongrui" snapshot "$SNAPSHOT"
+fi
+
+log "migrating the database"
+SCHEMA_BEFORE="$(schema)"
+as_app_env "$RELEASE/bin/zongrui" migrate
+SCHEMA_AFTER="$(schema)"
+
+# Makes the installed units those of one release: adds and updates its own,
+# removes any it does not have.
+use_units() {  # use_units RELEASE
+  local unit name
+  for unit in /etc/systemd/system/zongrui*.{service,timer}; do
+    name="$(basename "$unit")"
+    if [[ -e "$unit" && ! -e "$1/deploy/systemd/$name" ]]; then
+      systemctl disable --now "$name" 2>/dev/null || true
+      rm -f "$unit"
+      log "removed $name"
+    fi
+  done
+  for unit in "$1"/deploy/systemd/*; do
+    name="$(basename "$unit")"
+    if ! cmp -s "$unit" "/etc/systemd/system/$name"; then
+      install -m 0644 "$unit" "/etc/systemd/system/$name"
+      log "updated $name"
+    fi
+  done
+  systemctl daemon-reload
+  systemctl enable --quiet zongrui.service
+  # Not in every release.
+  for name in zongrui-web.service zongrui-scheduler.timer; do
+    [[ -e "/etc/systemd/system/$name" ]] || continue
+    systemctl enable --quiet "$name"
+  done
+}
+
+start() {
+  local name
+  for name in zongrui.service zongrui-web.service zongrui-scheduler.timer; do
+    [[ ! -e "/etc/systemd/system/$name" ]] || systemctl restart "$name" || true
+  done
+}
+
+point_current_at() {
+  ln -sfn "$1" "$BASE/current.next"
+  mv -T "$BASE/current.next" "$BASE/current"
+}
+
+log "switching to the new release"
+trap - ERR
+point_current_at "$RELEASE"
+use_units "$RELEASE"
+start
+
+healthy() {
+  for _ in $(seq 1 40); do
+    if curl -fs -o /dev/null http://127.0.0.1:18232/health \
+      && { [[ ! -e /etc/systemd/system/zongrui-web.service ]] || curl -fs -o /dev/null http://127.0.0.1:18233/; }; then
+      return 0
+    fi
+    sleep 0.5
+  done
+  return 1
+}
+
+if healthy; then
+  log "healthy: $(curl -fsS http://127.0.0.1:18232/health)"
+else
+  log "new release is not healthy; rolling back"
+  journalctl -u zongrui.service -u zongrui-web.service -n 40 --no-pager || true
+  [[ -n "$PREVIOUS" && -d "$PREVIOUS" ]] || die "there is no previous release to go back to; $RELEASE is kept"
+  if [[ "$SCHEMA_BEFORE" != "$SCHEMA_AFTER" && -f "$SNAPSHOT" ]]; then
+    systemctl stop zongrui.service
+    install -o "$APP_USER" -g "$APP_USER" -m 0640 "$SNAPSHOT" "$DB"
+    rm -f "$DB-wal" "$DB-shm"
+    log "database restored from $SNAPSHOT"
+  fi
+  point_current_at "$PREVIOUS"
+  use_units "$PREVIOUS"
+  start
+  healthy && log "previous release is serving again" || log "previous release is not healthy either — check journalctl -u zongrui"
+  rm -rf "$RELEASE"
+  exit 1
+fi
+
+# Bring helper scripts and the nginx vhost in line with this release. Only
+# changed files are touched; a bad nginx config is reverted.
+sync_file() {  # sync_file SOURCE TARGET MODE -> returns 0 if it changed
+  if ! cmp -s "$1" "$2"; then
+    install -m "$3" "$1" "$2"
+    log "updated $2"
+    return 0
+  fi
+  return 1
+}
+DEPLOY_DIR="$RELEASE/deploy"
+sync_file "$DEPLOY_DIR/bin/zongrui-deploy" /usr/local/sbin/zongrui-deploy 0755 || true
+for script in zongrui-admin zongrui-backup zongrui-restore-check; do
+  sync_file "$DEPLOY_DIR/bin/$script" "/usr/local/bin/$script" 0755 || true
+done
+sync_file "$DEPLOY_DIR/bin/post-receive" "$REPO/hooks/post-receive" 0755 && chown "$APP_USER:$APP_USER" "$REPO/hooks/post-receive" || true
+NGINX_CONF=/www/server/panel/vhost/nginx/zongrui.org.conf
+if ! cmp -s "$DEPLOY_DIR/nginx/zongrui.org.conf" "$NGINX_CONF"; then
+  cp -p "$NGINX_CONF" "$NGINX_CONF.previous" 2>/dev/null || true
+  install -m 0644 "$DEPLOY_DIR/nginx/zongrui.org.conf" "$NGINX_CONF"
+  if /www/server/nginx/sbin/nginx -t >/dev/null 2>&1; then
+    /www/server/nginx/sbin/nginx -s reload
+    log "nginx config updated and reloaded"
+  else
+    mv "$NGINX_CONF.previous" "$NGINX_CONF"
+    log "WARNING: new nginx config failed 'nginx -t'; kept the previous one"
+  fi
+fi
+
+# Keep the newest releases and pre-deploy copies; never delete `current`.
+CURRENT="$(readlink -f "$BASE/current")"
+ls -1dt "$BASE"/releases/*/ 2>/dev/null | tail -n +$((KEEP_RELEASES + 1)) | while read -r old; do
+  [[ "$(readlink -f "$old")" == "$CURRENT" ]] || rm -rf "$old"
+done
+{ ls -1t "$BACKUPS"/pre-deploy-*.db 2>/dev/null || true; } | tail -n +$((KEEP_BACKUPS + 1)) | xargs -r rm -f
+
+log "done: ${SHA:0:12}"

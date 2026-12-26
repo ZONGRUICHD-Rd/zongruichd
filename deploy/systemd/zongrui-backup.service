@@ -1,0 +1,25 @@
+[Unit]
+Description=Back up zongrui.org database and media to R2 (restic)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=zongrui
+Group=zongrui
+EnvironmentFile=/etc/zongrui/restic.env
+Environment=RESTIC_CACHE_DIR=/var/cache/zongrui-backup/restic
+ExecStart=/usr/local/bin/zongrui-backup
+UMask=0077
+CacheDirectory=zongrui-backup
+CacheDirectoryMode=0700
+Nice=10
+IOSchedulingClass=idle
+NoNewPrivileges=true
+PrivateDevices=true
+PrivateTmp=true
+ProtectHome=true
+ProtectSystem=strict
+ReadOnlyPaths=/var/lib/zongrui
+ReadWritePaths=/var/cache/zongrui-backup
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6

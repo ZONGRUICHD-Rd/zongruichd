@@ -1,0 +1,16 @@
+#!/bin/sh
+# Git hook in /srv/zongrui/repo.git: deploy every push to main.
+while read -r _ new ref; do
+  if [ "$ref" != "refs/heads/main" ]; then
+    echo "[deploy] $ref stored, not deployed (only main is deployed)"
+    continue
+  fi
+  if [ "$new" = "0000000000000000000000000000000000000000" ]; then
+    echo "[deploy] main deleted; nothing to deploy"
+    continue
+  fi
+  sudo -n /usr/local/sbin/zongrui-deploy "$new" || {
+    echo "[deploy] FAILED — the previous release is still serving. See the log above."
+    exit 1
+  }
+done

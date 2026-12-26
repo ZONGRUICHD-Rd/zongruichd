@@ -1,41 +1,23 @@
 import type { AstroIntegration } from "@swup/astro";
 
+type TurnstileOptions = {
+	sitekey: string;
+	action?: string;
+	theme?: "light" | "dark" | "auto";
+	size?: "normal" | "compact" | "flexible";
+	callback: (token: string) => void;
+	"expired-callback"?: () => void;
+	"error-callback"?: () => void;
+};
+
 declare global {
 	interface Window {
 		// type from '@swup/astro' is incorrect
 		swup: AstroIntegration;
-		pagefind: {
-			search: (query: string) => Promise<{
-				results: Array<{
-					data: () => Promise<SearchResult>;
-				}>;
-			}>;
+		turnstile?: {
+			render: (target: HTMLElement, options: TurnstileOptions) => string;
+			reset: (widgetId?: string) => void;
+			remove: (widgetId?: string) => void;
 		};
 	}
-}
-
-interface SearchResult {
-	url: string;
-	meta: {
-		title: string;
-	};
-	excerpt: string;
-	content?: string;
-	word_count?: number;
-	filters?: Record<string, unknown>;
-	anchors?: Array<{
-		element: string;
-		id: string;
-		text: string;
-		location: number;
-	}>;
-	weighted_locations?: Array<{
-		weight: number;
-		balanced_score: number;
-		location: number;
-	}>;
-	locations?: number[];
-	raw_content?: string;
-	raw_url?: string;
-	sub_results?: SearchResult[];
 }

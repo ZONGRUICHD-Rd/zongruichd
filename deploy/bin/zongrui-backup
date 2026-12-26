@@ -1,0 +1,33 @@
+#!/usr/bin/env bash
+# Nightly encrypted backup of the database and uploaded media to R2 (restic).
+# Runs as the app user from zongrui-backup.service; restic credentials come
+# from /etc/zongrui/restic.env.
+set -euo pipefail
+umask 077
+
+DATA_DIR="${ZR_DATA_DIR:-/var/lib/zongrui}"
+DATABASE="${DATA_DIR}/db/site.db"
+MEDIA_DIR="${DATA_DIR}/media"
+MEDIA_LOCK="${DATA_DIR}/.media-backup.lock"
+CACHE_DIR="${ZR_BACKUP_CACHE_DIR:-/var/cache/zongrui-backup}"
+STAGING="${CACHE_DIR}/staging"
+SNAPSHOT="${STAGING}/site.db"
+
+install -d -m 0700 "${STAGING}"
+exec 9>"${CACHE_DIR}/restic-operation.lock"
+flock --exclusive --wait 21600 9
+[[ -d "${MEDIA_DIR}" ]] || { echo "media directory does not exist: ${MEDIA_DIR}" >&2; exit 1; }
+[[ -r "${MEDIA_LOCK}" ]] || { echo "media lock is missing: ${MEDIA_LOCK}" >&2; exit 1; }
+
+# Uploads hold this lock while writing, so the snapshot never sees a
+# database row whose file is still being written (and vice versa).
+exec 8<"${MEDIA_LOCK}"
+flock --exclusive 8
+trap 'rm -f "${SNAPSHOT}"' EXIT
+
+rm -f "${SNAPSHOT}"
+ZR_DATABASE_URL="sqlite:///${DATABASE}" /srv/zongrui/current/bin/zongrui snapshot "${SNAPSHOT}"
+
+restic backup "${SNAPSHOT}" "${MEDIA_DIR}" --tag zongrui-site
+flock --unlock 8
+restic forget --tag zongrui-site --keep-daily 14 --keep-weekly 8 --keep-monthly 12 --prune

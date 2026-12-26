@@ -1,0 +1,11 @@
+[Unit]
+Description=Nightly zongrui.org backup
+
+[Timer]
+OnCalendar=*-*-* 03:20:00
+RandomizedDelaySec=20m
+Persistent=true
+Unit=zongrui-backup.service
+
+[Install]
+WantedBy=timers.target

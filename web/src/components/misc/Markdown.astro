@@ -3,14 +3,13 @@ import "@fontsource-variable/jetbrains-mono";
 import "@fontsource-variable/jetbrains-mono/wght-italic.css";
 
 interface Props {
-	class: string;
+	class?: string;
+	html?: string;
 }
-const className = Astro.props.class;
+const { class: className, html } = Astro.props;
 ---
-<div data-pagefind-body class={`prose dark:prose-invert prose-base !max-w-none custom-md ${className}`}>
-    <!--<div class="prose dark:prose-invert max-w-none custom-md">-->
-    <!--<div class="max-w-none custom-md">-->
-    <slot/>
+<div class:list={["prose dark:prose-invert prose-base !max-w-none custom-md", className]}>
+    {html ? <Fragment set:html={html} /> : <slot/>}
 </div>
 
 <script>
@@ -32,7 +31,6 @@ document.addEventListener("click", function (e: MouseEvent) {
 
         target.classList.add("success");
 
-        // 设置新的timeout并保存ID到按钮的自定义属性中
         const newTimeoutId = setTimeout(() => {
             target.classList.remove("success");
         }, 1000);

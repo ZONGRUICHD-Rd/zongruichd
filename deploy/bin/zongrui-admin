@@ -1,0 +1,11 @@
+#!/usr/bin/env bash
+# Administrator accounts for the console, e.g.
+#   sudo zongrui-admin create-admin zongrui
+#   sudo zongrui-admin reset-admin zongrui
+#   sudo zongrui-admin list-admins
+set -euo pipefail
+[[ $EUID -eq 0 ]] || { echo "run with sudo" >&2; exit 1; }
+cd /srv/zongrui/current
+exec runuser -u zongrui -- /bin/bash -c \
+  'set -a; . /etc/zongrui/site.env; set +a; exec /srv/zongrui/current/bin/zongrui "$@"' \
+  zongrui-admin "$@"

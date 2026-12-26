@@ -1,0 +1,56 @@
+/* What this site's articles have beyond Fuwari's Markdown. The console's editor
+   uses the same rules, so that writing looks like reading. */
+.custom-md {
+    figure {
+        @apply mx-auto;
+        img {
+            @apply mx-auto my-0 rounded-xl;
+        }
+        figcaption {
+            @apply text-center text-50;
+        }
+        &[data-width="33"] { width: 33% }
+        &[data-width="50"] { width: 50% }
+        &[data-width="75"] { width: 75% }
+        &[data-align="start"] { margin-left: 0 }
+        &[data-align="end"] { margin-right: 0 }
+        @media (max-width: 640px) {
+            &[data-width] { width: 100% }
+        }
+    }
+}
+
+/* Vertical text, read from right to left. */
+.vertical-text {
+    @apply overflow-x-auto pb-4;
+    direction: rtl; /* starts scrolled to the right, where the text begins */
+
+    .custom-md {
+        direction: ltr;
+        writing-mode: vertical-rl;
+        height: min(70svh, 44rem);
+        min-height: 24rem;
+        width: fit-content;
+        min-width: 100%;
+        line-break: strict;
+        line-height: 2.2;
+        letter-spacing: 0.05em;
+
+        /* The typography plugin sets physical margins. */
+        p { margin: 0 1.25em }
+        h1, h2, h3, h4 { margin: 0 0 0 1em; line-height: 2 }
+        ul, ol { margin: 0 1.25em; padding: 1.625em 0 0 }
+        li { margin: 0 0.5em; padding: 0 }
+        blockquote {
+            margin: 0 1.6em;
+            padding: 1em 0 0;
+            &:before { @apply left-0 -top-1 h-1 w-full }
+        }
+        hr { margin: 0 2em; border-width: 0 1px 0 0; height: 100% }
+        figure, .expressive-code, pre {
+            writing-mode: horizontal-tb;
+            width: min(30rem, 70vw);
+            margin: 0 1.5em;
+        }
+    }
+}

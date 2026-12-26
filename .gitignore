@@ -1,0 +1,14 @@
+node_modules/
+dist/
+.astro/
+api/target/
+api/data/
+*.env
+*.key
+*.pem
+*.db
+*.db-shm
+*.db-wal
+*.log
+.DS_Store
+.claude/

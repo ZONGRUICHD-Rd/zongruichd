@@ -1,0 +1,11 @@
+[Unit]
+Description=Monthly zongrui.org restore check
+
+[Timer]
+OnCalendar=*-*-01 02:10:00
+RandomizedDelaySec=30m
+Persistent=true
+Unit=zongrui-restore-check.service
+
+[Install]
+WantedBy=timers.target

@@ -1,28 +1,36 @@
 ---
-import type { CollectionEntry } from "astro:content";
+import I18nKey from "@i18n/i18nKey";
+import { i18n } from "@i18n/translation";
 import { getPostUrlBySlug } from "@utils/url-utils";
+import type { ArticleSummary } from "@/types/api";
 import PostCard from "./PostCard.astro";
+import PostMetadata from "./PostMeta.astro";
 
-const { page } = Astro.props;
+interface Props {
+	articles: ArticleSummary[];
+}
+const { articles } = Astro.props;
 
 let delay = 0;
 const interval = 50;
 ---
 <div class="transition flex flex-col rounded-[var(--radius-large)] bg-[var(--card-bg)] py-1 md:py-0 md:bg-transparent md:gap-4 mb-4">
-    {page.data.map((entry: CollectionEntry<"posts">) => (
+    {articles.map((article) => (
         <PostCard
-                entry={entry}
-                title={entry.data.title}
-                tags={entry.data.tags}
-                category={entry.data.category}
-                published={entry.data.published}
-                updated={entry.data.updated}
-                url={getPostUrlBySlug(entry.slug)}
-                image={entry.data.image}
-                description={entry.data.description}
-                draft={entry.data.draft}
-                class:list="onload-animation"
+                title={article.title}
+                url={getPostUrlBySlug(article.slug)}
+                image={article.coverUrl}
+                description={article.summary}
+                class="onload-animation"
                 style={`animation-delay: calc(var(--content-delay) + ${delay++ * interval}ms);`}
-        ></PostCard>
+        >
+            <PostMetadata slot="meta" published={article.publishedAt} updated={article.updatedAt} tags={article.tags}
+                          pinned={article.isPinned} hideTagsForMobile={true} hideUpdateDate={true} class="mb-4" />
+            <Fragment slot="footer">
+                <div>{article.wordCount} {i18n(I18nKey.wordsCount)}</div>
+                <div>|</div>
+                <div>{article.readingMinutes} {i18n(I18nKey.minutesCount)}</div>
+            </Fragment>
+        </PostCard>
     ))}
 </div>

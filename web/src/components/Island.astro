@@ -1,0 +1,10 @@
+---
+import type { IslandName } from "../islands";
+
+interface Props {
+	name: IslandName;
+	props?: Record<string, unknown>;
+}
+const { name, props } = Astro.props;
+---
+<svelte-island data-name={name} data-props={props && JSON.stringify(props)} style="display: contents"></svelte-island>
