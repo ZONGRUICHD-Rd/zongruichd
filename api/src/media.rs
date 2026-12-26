@@ -2,7 +2,7 @@
 //! under a name made from their contents.
 
 use std::fs::{self, File};
-use std::io::{Cursor, Write as _};
+use std::io::{self, Cursor, Write as _};
 use std::path::{Path, PathBuf};
 
 use axum::http::StatusCode;
@@ -71,11 +71,17 @@ impl Media {
 pub struct BackupLock(#[expect(dead_code, reason = "dropping the file releases the lock")] File);
 
 pub fn backup_lock(settings: &Settings) -> ApiResult<BackupLock> {
-    fs::create_dir_all(&settings.media_dir)?;
-    let path = settings.media_dir.parent().unwrap_or(&settings.media_dir).join(".media-backup.lock");
-    let file = File::options().create(true).truncate(false).read(true).write(true).open(path)?;
+    let file = backup_lock_file(settings)?;
     file.lock()?;
     Ok(BackupLock(file))
+}
+
+/// Opens the lock file, creating it if needed. The backup cannot create it:
+/// it may only read this folder.
+pub fn backup_lock_file(settings: &Settings) -> io::Result<File> {
+    fs::create_dir_all(&settings.media_dir)?;
+    let path = settings.media_dir.parent().unwrap_or(&settings.media_dir).join(".media-backup.lock");
+    File::options().create(true).truncate(false).read(true).write(true).open(path)
 }
 
 pub struct Encoded {

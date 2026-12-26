@@ -198,3 +198,9 @@ async fn backups_are_checked_against_their_files() {
     std::fs::write(file, "damaged").unwrap();
     assert!(backup::verify(&copy, &settings.media_dir).unwrap_err().contains("checksum"));
 }
+
+#[tokio::test]
+async fn the_backup_finds_its_lock_before_the_first_upload() {
+    let site = Site::new();
+    assert!(site.state.settings.media_dir.with_file_name(".media-backup.lock").is_file());
+}

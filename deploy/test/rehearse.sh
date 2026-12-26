@@ -78,6 +78,7 @@ push "HEAD:refs/heads/main"
 grep -q 'done:' "$WORK/push.log" || fail "the release did not finish"
 check_site
 systemctl is-active zongrui.service zongrui-web.service
+! journalctl -u zongrui.service -u zongrui-web.service --no-pager | grep ERROR || fail "errors in the log"
 zongrui-admin create-admin tester | grep -o 'https://zongrui.org/console/setup/' || fail "no setup link"
 
 step "back up and restore"

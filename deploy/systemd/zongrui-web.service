@@ -32,7 +32,8 @@ CapabilityBoundingSet=
 AmbientCapabilities=
 LockPersonality=true
 RemoveIPC=true
-RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+# Node lists the network interfaces when it starts, which needs AF_NETLINK.
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6 AF_NETLINK
 RestrictNamespaces=true
 RestrictRealtime=true
 SystemCallArchitectures=native

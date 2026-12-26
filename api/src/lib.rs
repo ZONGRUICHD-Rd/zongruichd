@@ -32,6 +32,7 @@ pub struct AppState {
 
 impl AppState {
     pub fn new(settings: config::Settings) -> Result<Self, String> {
+        media::backup_lock_file(&settings).map_err(|error| format!("cannot prepare the media folder: {error}"))?;
         let db = db::Db::open(&settings.database_path)?;
         let http = reqwest::Client::builder()
             .redirect(reqwest::redirect::Policy::none())
