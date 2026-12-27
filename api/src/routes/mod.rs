@@ -73,7 +73,6 @@ fn api(state: &AppState) -> Router<AppState> {
         .route("/auth/setup/start", post(auth::setup_start))
         .route("/auth/setup/finish", post(auth::setup_finish))
         .route("/auth/password", post(auth::change_password))
-        .route("/auth/recovery-codes", post(auth::new_recovery_codes))
         .route("/auth/sessions", get(auth::sessions))
         .route("/auth/sessions/revoke-others", post(auth::revoke_others))
         // Console

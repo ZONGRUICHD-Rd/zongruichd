@@ -101,11 +101,11 @@ cd /root/zongrui-setup/deploy && bash bootstrap.sh <部署公钥>.pub
 
 ```bash
 sudo zongrui-admin create-admin zongrui    # 打印一次性设置链接，30 分钟有效
-sudo zongrui-admin reset-admin zongrui     # 忘记密码 / 丢了验证器
+sudo zongrui-admin reset-admin zongrui     # 忘记密码
 sudo zongrui-admin list-admins
 ```
 
-设置链接里选密码、扫二维码绑定身份验证器、保存 8 条恢复码。之后登录要用户名、密码和验证码。
+在设置链接里选密码，之后用用户名和密码登录。同一来源短时间内多次输错，会暂停登录。
 
 ## 常用排查
 

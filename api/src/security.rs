@@ -1,4 +1,4 @@
-//! Passwords, second factor, sessions, login throttling and visitor hashing.
+//! Passwords, sessions, login throttling and visitor hashing.
 
 use std::net::IpAddr;
 
@@ -6,11 +6,10 @@ use axum::http::HeaderMap;
 use base64::Engine as _;
 use base64::engine::general_purpose::URL_SAFE_NO_PAD;
 use chrono::Duration;
-use data_encoding::{BASE32_NOPAD, HEXLOWER, HEXLOWER_PERMISSIVE};
+use data_encoding::{HEXLOWER, HEXLOWER_PERMISSIVE};
 use hmac::{Hmac, Mac};
 use rand::Rng as _;
 use rusqlite::{Connection, OptionalExtension, Row, params};
-use sha1::Sha1;
 use sha2::{Digest, Sha256};
 use subtle::ConstantTimeEq;
 
@@ -99,97 +98,20 @@ pub fn password_problem(password: &str) -> Option<String> {
     }
 }
 
-// --- TOTP (RFC 6238, SHA-1, 30 s, 6 digits) ------------------------------------
-
-const TOTP_PERIOD: i64 = 30;
-
-pub fn new_totp_secret() -> String {
-    let bytes: [u8; 20] = rand::rng().random();
-    BASE32_NOPAD.encode(&bytes)
-}
-
-fn totp_at(secret: &str, step: i64) -> Option<String> {
-    let key = BASE32_NOPAD.decode(secret.to_ascii_uppercase().as_bytes()).ok()?;
-    let mut mac = Hmac::<Sha1>::new_from_slice(&key).ok()?;
-    mac.update(&step.to_be_bytes());
-    let digest = mac.finalize().into_bytes();
-    let offset = (digest[digest.len() - 1] & 0x0f) as usize;
-    let word = u32::from_be_bytes(digest[offset..offset + 4].try_into().ok()?) & 0x7fff_ffff;
-    Some(format!("{:06}", word % 1_000_000))
-}
-
-pub fn totp_now(secret: &str, now: Ts) -> String {
-    totp_at(secret, now.0.timestamp().div_euclid(TOTP_PERIOD)).unwrap_or_default()
-}
-
-/// Returns the matched time step. Accepts one step of clock skew and rejects
-/// any step at or before `last_step`, so a code cannot be used twice.
-pub fn verify_totp(secret: &str, code: &str, last_step: i64, now: Ts) -> Option<i64> {
-    let code: String = code.split_whitespace().collect();
-    if code.len() != 6 || !code.bytes().all(|byte| byte.is_ascii_digit()) {
-        return None;
-    }
-    let current = now.0.timestamp().div_euclid(TOTP_PERIOD);
-    (current - 1..=current + 1)
-        .find(|&step| step > last_step && totp_at(secret, step).is_some_and(|expected| same(&expected, &code)))
-}
-
-pub fn totp_uri(secret: &str, username: &str, issuer: &str) -> String {
-    format!("otpauth://totp/{issuer}%3A{username}?secret={secret}&issuer={issuer}&digits=6&period={TOTP_PERIOD}")
-}
-
-// --- Recovery codes --------------------------------------------------------------
-
-const RECOVERY_ALPHABET: &[u8] = b"abcdefghjkmnpqrstuvwxyz23456789";
-
-pub fn new_recovery_codes() -> Vec<String> {
-    let mut rng = rand::rng();
-    let mut half = || -> String {
-        (0..5).map(|_| RECOVERY_ALPHABET[rng.random_range(0..RECOVERY_ALPHABET.len())] as char).collect()
-    };
-    (0..8).map(|_| format!("{}-{}", half(), half())).collect()
-}
-
-fn compact_recovery_code(code: &str) -> String {
-    code.to_lowercase().chars().filter(|char| !char.is_whitespace() && *char != '-').collect()
-}
-
-pub fn recovery_code_hash(code: &str) -> String {
-    sha256_hex(format!("recovery:{}", compact_recovery_code(code)))
-}
-
-fn looks_like_recovery_code(code: &str) -> bool {
-    let compact = compact_recovery_code(code);
-    compact.len() == 10 && compact.bytes().all(|byte| RECOVERY_ALPHABET.contains(&byte))
-}
-
 // --- Administrators -----------------------------------------------------------------
 
 pub struct AdminUser {
     pub id: i64,
     pub username: String,
     pub password_hash: Option<String>,
-    pub totp_secret: Option<String>,
-    pub totp_last_step: i64,
-    pub recovery_hashes: Vec<String>,
     pub setup_expires_at: Option<Ts>,
 }
 
 impl AdminUser {
-    const COLUMNS: &str =
-        "id, username, password_hash, totp_secret, totp_last_step, recovery_codes_json, setup_expires_at";
+    const COLUMNS: &str = "id, username, password_hash, setup_expires_at";
 
     fn from_row(row: &Row) -> rusqlite::Result<Self> {
-        let recovery: String = row.get(5)?;
-        Ok(Self {
-            id: row.get(0)?,
-            username: row.get(1)?,
-            password_hash: row.get(2)?,
-            totp_secret: row.get(3)?,
-            totp_last_step: row.get(4)?,
-            recovery_hashes: serde_json::from_str(&recovery).unwrap_or_default(),
-            setup_expires_at: row.get(6)?,
-        })
+        Ok(Self { id: row.get(0)?, username: row.get(1)?, password_hash: row.get(2)?, setup_expires_at: row.get(3)? })
     }
 
     fn find(db: &Connection, condition: &str, value: &dyn rusqlite::ToSql) -> ApiResult<Option<Self>> {
@@ -208,54 +130,6 @@ impl AdminUser {
     pub fn by_setup_token(db: &Connection, token: &str) -> ApiResult<Option<Self>> {
         let user = Self::find(db, "setup_token_hash", &sha256_hex(token))?;
         Ok(user.filter(|user| user.setup_expires_at.is_some_and(|expires| expires > Ts::now())))
-    }
-
-    pub fn is_active(&self) -> bool {
-        self.password_hash.is_some() && self.totp_secret.is_some()
-    }
-
-    pub fn save_recovery_hashes(&self, db: &Connection) -> ApiResult<()> {
-        let hashes = serde_json::to_string(&self.recovery_hashes).unwrap_or_else(|_| "[]".into());
-        db.execute(
-            "UPDATE admin_users SET recovery_codes_json = ?2, updated_at = ?3 WHERE id = ?1",
-            params![self.id, hashes, Ts::now()],
-        )?;
-        Ok(())
-    }
-
-    /// Accepts a TOTP code only.
-    pub fn use_totp(&self, db: &Connection, code: &str) -> ApiResult<bool> {
-        let secret = self.totp_secret.as_deref().unwrap_or_default();
-        let Some(step) = verify_totp(secret, code, self.totp_last_step, Ts::now()) else { return Ok(false) };
-        db.execute(
-            "UPDATE admin_users SET totp_last_step = ?2, updated_at = ?3 WHERE id = ?1",
-            params![self.id, step, Ts::now()],
-        )?;
-        Ok(true)
-    }
-
-    /// Accepts a TOTP code, or uses up one recovery code.
-    pub fn use_second_factor(&mut self, db: &Connection, code: &str) -> ApiResult<bool> {
-        if self.use_totp(db, code)? {
-            return Ok(true);
-        }
-        if !looks_like_recovery_code(code) {
-            return Ok(false);
-        }
-        let digest = recovery_code_hash(code);
-        let Some(index) = self.recovery_hashes.iter().position(|stored| same(stored, &digest)) else {
-            return Ok(false);
-        };
-        self.recovery_hashes.remove(index);
-        self.save_recovery_hashes(db)?;
-        crate::services::audit(
-            db,
-            "auth.recovery_code_used",
-            "admin_user",
-            Some(&self.id.to_string()),
-            serde_json::json!({ "remaining": self.recovery_hashes.len() }),
-        )?;
-        Ok(true)
     }
 }
 
@@ -333,7 +207,7 @@ pub fn find_session(db: &Connection, token: &str) -> ApiResult<Option<Session>> 
     let found: Option<(Session, Ts, Ts, bool)> = db
         .prepare_cached(
             "SELECT s.csrf_hash, s.user_id, s.expires_at, s.last_seen_at,
-                    u.password_hash IS NOT NULL AND u.totp_secret IS NOT NULL
+                    u.password_hash IS NOT NULL
              FROM admin_sessions s JOIN admin_users u ON u.id = s.user_id WHERE s.token_hash = ?1",
         )?
         .query_row([&hash], |row| {
@@ -503,21 +377,6 @@ mod tests {
         // Made by the previous backend's hash_password().
         let python = include_str!("../tests/data/python-password-hash.txt").trim();
         assert!(verify_password("correct horse battery staple", Some(python)));
-    }
-
-    #[test]
-    fn totp_rejects_replay_and_far_skew() {
-        let secret = "GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ";
-        // RFC 6238 appendix B, shortened to six digits.
-        for (time, code) in [(59, "287082"), (1_111_111_109, "081804"), (20_000_000_000, "353130")] {
-            assert_eq!(totp_at(secret, time / 30).unwrap(), code);
-        }
-        let now = Ts::parse_iso("2026-10-14T12:00:00Z").unwrap();
-        let code = totp_now(secret, now);
-        let step = verify_totp(secret, &code, 0, now).unwrap();
-        assert_eq!(verify_totp(secret, &code, step, now), None);
-        assert_eq!(verify_totp(secret, &code, 0, now.plus(Duration::minutes(5))), None);
-        assert_eq!(verify_totp(secret, "12345", 0, now), None);
     }
 
     #[test]

@@ -19,7 +19,7 @@ const USAGE: &str = "\
 zongrui serve                       run the API server
 zongrui migrate                     create the database or bring it up to date
 zongrui create-admin NAME           add an administrator and print a setup link
-zongrui reset-admin NAME            clear a password and 2FA, print a new link
+zongrui reset-admin NAME            clear a password, print a new link
 zongrui list-admins                 show administrators
 zongrui publish-due                 publish scheduled articles now (the server
                                     does this by itself every 30 seconds)
@@ -56,18 +56,17 @@ pub fn run(args: &[String], out: &mut dyn Write) -> Result<(), String> {
             let settings = Settings::from_env()?;
             let link = create_admin(&open(&settings)?, &settings, name)?;
             let minutes = settings.setup_token_minutes;
-            say(out, format!("Open within {minutes} minutes to set the password and 2FA:\n{link}"))
+            say(out, format!("Open within {minutes} minutes to set the password:\n{link}"))
         }
         ["reset-admin", name] => {
             let settings = Settings::from_env()?;
             let link = reset_admin(&open(&settings)?, &settings, name)?;
-            say(out, format!("Password, 2FA and all sessions were cleared. Set them again here:\n{link}"))
+            say(out, format!("The password and all sessions were cleared. Set a new password here:\n{link}"))
         }
         ["list-admins"] => {
             let names = open(&Settings::from_env()?)?.with(|db| {
-                let mut statement = db.prepare(
-                    "SELECT username, password_hash IS NOT NULL AND totp_secret IS NOT NULL FROM admin_users ORDER BY id",
-                )?;
+                let mut statement =
+                    db.prepare("SELECT username, password_hash IS NOT NULL FROM admin_users ORDER BY id")?;
                 let rows = statement.query_map([], |row| Ok((row.get::<_, String>(0)?, row.get::<_, bool>(1)?)))?;
                 Ok(rows.collect::<Result<Vec<_>, _>>()?)
             });

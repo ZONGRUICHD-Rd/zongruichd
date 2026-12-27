@@ -6,8 +6,6 @@ import { Notice } from "../notice.svelte";
 import PageHead from "../parts/PageHead.svelte";
 import StatusPill from "../parts/StatusPill.svelte";
 
-let { recoveryCodesLeft }: { recoveryCodesLeft: number } = $props();
-
 const notice = new Notice();
 let recent: AdminArticleSummary[] = $state([]);
 let numbers: { name: string; value: string }[] = $state([]);
@@ -43,9 +41,6 @@ notice.run(async () => {
     <a href="/console/projects/new/" class="button">新建作品</a>
     <a href="/console/articles/new/" class="button-solid">写文章</a>
 </PageHead>
-{#if recoveryCodesLeft <= 2}
-    <div class="card-base px-6 py-4 text-75">恢复码只剩 {recoveryCodesLeft} 条，<a href="/console/security/" class="link font-medium">生成新的</a></div>
-{/if}
 <dl class="grid grid-cols-2 md:grid-cols-5 gap-4">
     {#each numbers as number (number.name)}
         <div class="card-base px-5 py-4 flex flex-col-reverse">

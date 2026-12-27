@@ -201,12 +201,10 @@ export type ProjectInput = Omit<
 
 export type AuthSession = {
 	authenticated: boolean;
-	user: { username: string; recoveryCodesLeft: number } | null;
+	user: { username: string } | null;
 };
 export type SetupInfo = {
 	username: string;
-	totpSecret: string;
-	totpUri: string;
 };
 export type AdminSession = {
 	id: string;

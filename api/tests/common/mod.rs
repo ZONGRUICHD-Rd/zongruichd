@@ -95,21 +95,19 @@ impl Site {
         Client { app: self.app.clone(), session: None, csrf: None, ip: "198.51.100.7".into() }
     }
 
-    /// Creates the administrator and returns the TOTP secret.
-    pub fn create_admin(&self) -> String {
-        let secret = security::new_totp_secret();
+    /// Creates the administrator.
+    pub fn create_admin(&self) {
         self.state
             .db
             .write_blocking(|db| {
                 db.execute(
-                    "INSERT INTO admin_users (username, password_hash, totp_secret, created_at, updated_at)
-                     VALUES (?1, ?2, ?3, ?4, ?4)",
-                    rusqlite::params![USERNAME, security::hash_password(PASSWORD), secret, Ts::now()],
+                    "INSERT INTO admin_users (username, password_hash, created_at, updated_at)
+                     VALUES (?1, ?2, ?3, ?3)",
+                    rusqlite::params![USERNAME, security::hash_password(PASSWORD), Ts::now()],
                 )?;
                 Ok(())
             })
             .unwrap();
-        secret
     }
 
     /// A browser that is already signed in.

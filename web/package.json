@@ -32,7 +32,6 @@
     "@tiptap/starter-kit": "^3.35.3",
     "astro": "^7.5.3",
     "photoswipe": "^5.4.4",
-    "qrcode-generator": "^2.0.4",
     "rehype-autolink-headings": "^7.1.0",
     "rehype-expressive-code": "^0.41.7",
     "rehype-parse": "^9.0.1",

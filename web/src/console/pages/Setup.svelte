@@ -1,16 +1,13 @@
 <script lang="ts">
 import { authApi } from "@utils/api-client";
-import qrcode from "qrcode-generator";
 import type { SetupInfo } from "@/types/api";
 import { Notice } from "../notice.svelte";
-import RecoveryCodes from "../parts/RecoveryCodes.svelte";
 
 const notice = new Notice();
 let info = $state<SetupInfo | null>(null);
 let password = $state("");
 let again = $state("");
-let code = $state("");
-let codes: string[] = $state([]);
+let done = $state(false);
 
 // The token is in the fragment, so that it never reaches a server log. Take it
 // out of the address bar and the history at once.
@@ -22,44 +19,26 @@ notice.run(async () => {
 	info = await authApi.setupStart(token);
 });
 
-const qr = $derived(info ? qrPath(info.totpUri) : null);
-
-/** Drawn here, so that the secret stays in this browser. */
-function qrPath(text: string) {
-	const qr = qrcode(0, "M");
-	qr.addData(text);
-	qr.make();
-	const size = qr.getModuleCount();
-	let path = "";
-	for (let y = 0; y < size; y++) {
-		for (let x = 0; x < size; x++) {
-			if (qr.isDark(y, x)) path += `M${x} ${y}h1v1h-1z`;
-		}
-	}
-	return { path, size };
-}
-
 function submit(event: SubmitEvent) {
 	event.preventDefault();
 	notice.run(async () => {
 		if (password !== again) throw new Error("两次输入的密码不一致。");
-		const body = { token, password, code: code.trim() };
-		({ codes } = await authApi.setupFinish(body));
-		password = again = code = "";
+		await authApi.setupFinish({ token, password });
+		password = again = "";
+		done = true;
 	});
 }
 </script>
 
 <div class="card-base max-w-lg mx-4 md:mx-auto my-[8vh] p-8">
-    {#if codes.length > 0}
+    {#if done}
         <h1 class="title-mark !text-2xl mb-4">设置完成</h1>
-        <p class="text-75">这是 {codes.length} 条恢复码。无法使用手机时，可用其中一条代替验证码登录，每条仅限一次。离开此页后不再显示，请妥善保存。</p>
-        <RecoveryCodes {codes} />
+        <p class="text-75">密码已保存，此链接随即失效。</p>
         <!-- A full page load: the session starts afresh. -->
         <a href="/console/" target="_self" class="button-solid mt-4">进入后台</a>
     {:else}
         <h1 class="title-mark !text-2xl mb-4">设置后台账号</h1>
-        {#if info && qr}
+        {#if info}
             <form class="flex flex-col gap-4" onsubmit={submit}>
                 <label class="text-sm text-50">用户名
                     <input class="field" value={info.username} autocomplete="username" readonly>
@@ -69,14 +48,6 @@ function submit(event: SubmitEvent) {
                 </label>
                 <label class="text-sm text-50">再输一次密码
                     <input class="field" type="password" bind:value={again} autocomplete="new-password" required>
-                </label>
-                <p class="text-75">用验证器（例如 Google Authenticator、1Password）扫描二维码，或手动输入下方的密钥。</p>
-                <svg viewBox="-4 -4 {qr.size + 8} {qr.size + 8}" role="img" aria-label="身份验证器二维码" class="w-56 self-center rounded-xl bg-white" shape-rendering="crispEdges">
-                    <path d={qr.path} fill="black" />
-                </svg>
-                <code class="self-center text-center text-75 break-all">{info.totpSecret.match(/.{1,4}/g)?.join(" ")}</code>
-                <label class="text-sm text-50">验证器上显示的 6 位数
-                    <input class="field" bind:value={code} inputmode="numeric" autocomplete="one-time-code" minlength="6" maxlength="6" required>
                 </label>
                 <button type="submit" class="button-solid" disabled={notice.busy}>{notice.busy ? "保存中…" : "完成设置"}</button>
             </form>

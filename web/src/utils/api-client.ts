@@ -152,25 +152,15 @@ export const publicApi = {
 
 export const authApi = {
 	session: () => request<AuthSession>("/auth/session"),
-	login: (body: { username: string; password: string; code: string }) =>
+	login: (body: { username: string; password: string }) =>
 		request<void>("/auth/login", "POST", body),
 	logout: () => request<void>("/auth/logout", "POST"),
 	setupStart: (token: string) =>
 		request<SetupInfo>("/auth/setup/start", "POST", { token }),
-	setupFinish: (body: {
-		token: string;
-		password: string;
-		code: string;
-	}): Reply<"codes", string[]> => request("/auth/setup/finish", "POST", body),
-	changePassword: (body: {
-		currentPassword: string;
-		newPassword: string;
-		code: string;
-	}) => request<void>("/auth/password", "POST", body),
-	newRecoveryCodes: (body: {
-		password: string;
-		code: string;
-	}): Reply<"codes", string[]> => request("/auth/recovery-codes", "POST", body),
+	setupFinish: (body: { token: string; password: string }) =>
+		request<void>("/auth/setup/finish", "POST", body),
+	changePassword: (body: { currentPassword: string; newPassword: string }) =>
+		request<void>("/auth/password", "POST", body),
 	sessions: (): Reply<"items", AdminSession[]> => request("/auth/sessions"),
 	endOtherSessions: () => request<void>("/auth/sessions/revoke-others", "POST"),
 };

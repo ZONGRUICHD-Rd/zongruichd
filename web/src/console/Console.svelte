@@ -114,7 +114,7 @@ async function signOut() {
 </script>
 
 {#snippet page()}
-    {#if parts.length === 0}<Dashboard recoveryCodesLeft={session?.user?.recoveryCodesLeft ?? 0} />
+    {#if parts.length === 0}<Dashboard />
     {:else if parts[0] === "articles" && parts[1]}<ArticleEditor id={parts[1] === "new" ? null : parts[1]} />
     {:else if parts[0] === "articles"}<Articles />
     {:else if parts[0] === "projects" && parts[1]}<ProjectEditor id={parts[1] === "new" ? null : parts[1]} />
@@ -123,7 +123,7 @@ async function signOut() {
     {:else if parts[0] === "comments"}<Comments />
     {:else if parts[0] === "media"}<Media />
     {:else if parts[0] === "site"}<SiteSettings />
-    {:else if parts[0] === "security"}<Security user={session?.user ?? null} onchange={refresh} />
+    {:else if parts[0] === "security"}<Security user={session?.user ?? null} />
     {:else}<div class="card-base px-6 py-5 text-75">后台没有这个页面。</div>
     {/if}
 {/snippet}

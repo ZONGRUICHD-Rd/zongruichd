@@ -71,9 +71,6 @@ importers:
       photoswipe:
         specifier: ^5.4.4
         version: 5.4.4
-      qrcode-generator:
-        specifier: ^2.0.4
-        version: 2.0.4
       rehype-autolink-headings:
         specifier: ^7.1.0
         version: 7.1.0
@@ -2351,9 +2348,6 @@ packages:
 
   prosemirror-view@1.45.0:
     resolution: {integrity: sha512-QjM9xIIls7k/76hKTsXowdUw+YiJLWhSkcjrDIJw6EQre/8zpF1Ni3iRBRqP56nI0QemZNlAECucdqtmeglQ1A==}
-
-  qrcode-generator@2.0.4:
-    resolution: {integrity: sha512-mZSiP6RnbHl4xL2Ap5HfkjLnmxfKcPWpWe/c+5XxCuetEenqmNFf1FH/ftXPCtFG5/TDobjsjz6sSNL0Sr8Z9g==}
 
   queue-microtask@1.2.3:
     resolution: {integrity: sha512-NuaNSa6flKT5JaSYQzJok04JzTL1CA6aGhv5rfLW3PgqA+M2ChpZQnAC8h8i4ZFkBS8X5RqkDBHA7r4hej3K9A==}
@@ -5190,8 +5184,6 @@ snapshots:
       prosemirror-model: 1.26.0
       prosemirror-state: 1.4.4
       prosemirror-transform: 1.13.1
-
-  qrcode-generator@2.0.4: {}
 
   queue-microtask@1.2.3: {}
 

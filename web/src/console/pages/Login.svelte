@@ -7,14 +7,11 @@ let { onlogin }: { onlogin: () => Promise<void> } = $props();
 const notice = new Notice();
 let username = $state("");
 let password = $state("");
-let code = $state("");
 
 function submit(event: SubmitEvent) {
 	event.preventDefault();
 	notice.run(async () => {
-		const sent = { username: username.trim(), password, code: code.trim() };
-		code = "";
-		await authApi.login(sent);
+		await authApi.login({ username: username.trim(), password });
 		password = "";
 		await onlogin();
 	});
@@ -28,10 +25,6 @@ function submit(event: SubmitEvent) {
     </label>
     <label class="text-sm text-50">密码
         <input class="field" type="password" bind:value={password} autocomplete="current-password" required>
-    </label>
-    <label class="text-sm text-50">验证码
-        <input class="field" bind:value={code} inputmode="numeric" autocomplete="one-time-code" minlength="6" maxlength="16" required
-               placeholder="验证器里的 6 位数，或一条恢复码">
     </label>
     {#if notice.text}<p role="alert" class="text-[var(--danger)]">{notice.text}</p>{/if}
     <button type="submit" class="button-solid" disabled={notice.busy}>{notice.busy ? "登录中…" : "登录"}</button>
