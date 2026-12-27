@@ -160,11 +160,11 @@ impl ContentText {
 impl Default for Content {
     fn default() -> Self {
         Self {
-            name: "ZongRui".into(),
+            name: "ZONGRUICHD".into(),
             epitaph: "Ciallo～(∠・ω< )⌒★".into(),
             avatar_url: "/avatar.jpg".into(),
             hero_lines: Vec::new(),
-            seo_title: "ZongRui".into(),
+            seo_title: "ZONGRUICHD".into(),
             seo_description: String::new(),
             sections: Sections::default(),
             contacts: Vec::new(),

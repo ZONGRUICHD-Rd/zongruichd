@@ -10,7 +10,7 @@ const BROWSER: (&str, &str) =
 
 fn settings(content: Value) -> Value {
     let mut all = json!({
-        "name": "ZongRui",
+        "name": "ZONGRUICHD",
         "heroLines": ["第一行", "  ", "第二行"],
         "contacts": [{ "label": "Telegram", "value": "@example", "href": "https://t.me/example" }],
         "sites": [{ "title": "example", "url": "https://example.test", "imageUrl": "/assets/example.webp" }],
@@ -43,7 +43,7 @@ async fn site_settings() {
     site.sql(r#"UPDATE site_profile SET content_json = '{"name":"旧","sections":{"galgame":{"title":"G"}}}'"#);
     assert_eq!(admin.get("/site").await.expect(200)["site"]["content"]["name"], "旧");
     site.sql("UPDATE site_profile SET content_json = 'broken'");
-    assert_eq!(admin.get("/site").await.expect(200)["site"]["content"]["name"], "ZongRui");
+    assert_eq!(admin.get("/site").await.expect(200)["site"]["content"]["name"], "ZONGRUICHD");
 }
 
 fn project(slug: &str, status: &str) -> Value {

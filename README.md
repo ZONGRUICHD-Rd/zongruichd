@@ -1,6 +1,6 @@
 # zongruichd.cn
 
-ZongRui 的个人网站：介绍自己和作品，也放文章和图片。前端用 Astro，后端用 Rust 写，
+ZONGRUICHD 的个人网站：介绍自己和作品，也放文章和图片。前端用 Astro，后端用 Rust 写，
 所有文字都在网页后台里改。自托管在自己的服务器上。
 
 ## 目录
