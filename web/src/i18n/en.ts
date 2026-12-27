@@ -8,6 +8,8 @@ export default {
 	pictures: "Pictures",
 	contact: "Contact",
 	introduction: "Introduction",
+	// On the screen in the drawings.
+	onScreen: ["Act rashly and give it away;", "hesitate and lose"],
 	allWorks: "All work",
 	allPictures: "All pictures",
 	allWriting: "All writing",

@@ -8,6 +8,8 @@ export default {
 	pictures: "图库",
 	contact: "联系",
 	introduction: "自我介绍",
+	// On the screen in the drawings.
+	onScreen: ["果断只会白给，", "犹豫只会败北"],
 	allWorks: "全部作品",
 	allPictures: "全部图片",
 	allWriting: "全部文章",

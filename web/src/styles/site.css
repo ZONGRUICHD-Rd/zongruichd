@@ -124,7 +124,11 @@
 .d-dot { fill: var(--clay); stroke: var(--slate); stroke-width: 2.25 }
 .d-moon { fill: var(--oat); stroke: var(--slate); stroke-width: 2.75 }
 .d-blob { fill: var(--ivory); opacity: 0.3 }
-.d-text { fill: var(--slate); font: 500 21px var(--sans) }
+.d-text { fill: var(--slate); font: 500 19px var(--sans) }
+.d-text:lang(en) { font-size: 17px }
+/* Six characters a line, one under the other; the comma hangs. */
+.d-text:lang(zh) { text-anchor: start; transform: translateX(-57px) }
+.d-text:lang(zh-Hant) { font-weight: 600 }
 .d-cable {
     stroke-width: 4;
     stroke-dasharray: 1 1.1;

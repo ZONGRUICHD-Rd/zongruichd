@@ -19,11 +19,15 @@ const art = [
 	{ match: /robo|机器人|嵌入式|电机/i, svg: robot, tone: "cactus" },
 	{ match: /./, svg: screen, tone: "sky" },
 ];
+// What the screen shows, in the language of the page.
+const [line1, line2] = Astro.locals.text.onScreen;
+const inWords = (svg: string) =>
+	svg.replace("{line1}", line1).replace("{line2}", line2);
 const picked = about ? art.find((entry) => entry.match.test(about)) : undefined;
 ---
 {picked
-    ? <div style={`height: 100%; background: var(--${picked.tone})`}><Fragment set:html={picked.svg} /></div>
-    : <Fragment set:html={scene} />}
+    ? <div style={`height: 100%; background: var(--${picked.tone})`}><Fragment set:html={inWords(picked.svg)} /></div>
+    : <Fragment set:html={inWords(scene)} />}
 
 <script>
 // The robot looks at the pointer.
