@@ -1,5 +1,4 @@
 ---
-import Drawing from "@components/Drawing.astro";
 import Entries from "@components/Entries.astro";
 import ProjectRow from "@components/ProjectRow.astro";
 import SectionHead from "@components/SectionHead.astro";
@@ -38,7 +37,6 @@ const jsonLd = {
             </div>
         </div>
         {lines.length > 0 && <p class="hero-lines serif">{lines.map((line, index) => <span style={`--line: ${index}`}>{line}</span>)}</p>}
-        <div class="hero-panel"><Drawing /></div>
     </section>
 
     {projects.length > 0 &&

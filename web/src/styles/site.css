@@ -97,16 +97,13 @@
 .hero-who h1 { font-size: 1.25rem; font-weight: 600; line-height: 1.35 }
 .hero-who p { color: var(--ink-muted); line-height: 1.35 }
 .hero-lines {
-    margin-block: clamp(2rem, 4.5vw, 3.75rem) clamp(2.75rem, 6vw, 5rem);
-    font-size: clamp(1.625rem, 0.95rem + 2.8vw, 3.25rem);
-    line-height: 1.55;
+    margin-top: clamp(2.5rem, 6vw, 4.5rem);
+    font-size: clamp(2.5rem, 8.2vw, 7rem);
+    line-height: 1.22;
 }
+/* Much longer in letters than in characters. */
+.hero-lines:lang(en) { font-size: clamp(1.875rem, 4.6vw, 3.75rem) }
 .hero-lines span { display: block; text-wrap: balance }
-.hero-panel {
-    overflow: hidden;
-    border-radius: var(--radius-panel);
-    background: var(--clay);
-}
 
 /* Drawings */
 .drawing {
@@ -116,41 +113,24 @@
     stroke-linecap: round;
     stroke-linejoin: round;
 }
-.scene { aspect-ratio: 1200 / 460 }
-.d-line, .d-cable { fill: none; stroke: var(--slate); stroke-width: 3.25 }
+.d-line { fill: none; stroke: var(--slate); stroke-width: 3.25 }
 .d-fill, .d-paper { fill: var(--ivory); stroke: var(--slate); stroke-width: 3.25 }
 .d-paper { stroke-width: 2.75 }
 .d-dark { fill: var(--slate) }
 .d-dot { fill: var(--clay); stroke: var(--slate); stroke-width: 2.25 }
 .d-moon { fill: var(--oat); stroke: var(--slate); stroke-width: 2.75 }
-.d-blob { fill: var(--ivory); opacity: 0.3 }
 .d-text { fill: var(--slate); font: 500 19px var(--sans) }
 .d-text:lang(en) { font-size: 17px }
 /* Six characters a line, one under the other; the comma hangs. */
 .d-text:lang(zh) { text-anchor: start; transform: translateX(-57px) }
 .d-text:lang(zh-Hant) { font-weight: 600 }
-.d-cable {
-    stroke-width: 4;
-    stroke-dasharray: 1 1.1;
-}
-/* A light inside a cable; out of sight until it runs. */
-.d-pulse {
-    fill: none;
-    stroke: var(--ivory);
-    stroke-width: 2;
-    stroke-dasharray: 0.06 2;
-    stroke-dashoffset: 0.07;
-}
 .d-look, .d-moon { transform-box: fill-box; transform-origin: 50% 50% }
-@media (max-width: 640px) {
-    /* Only the robot fits; its cables lead out of the picture. */
-    .scene { aspect-ratio: 5 / 4 }
-    .d-wide { display: none }
-}
 
 /* ---------- Sections ---------- */
 
 .section { margin-top: clamp(5rem, 11vw, 9.5rem) }
+/* The first work shows without scrolling. */
+.hero + .section { margin-top: clamp(3rem, 6vw, 5rem) }
 .section-head {
     display: flex;
     flex-wrap: wrap;

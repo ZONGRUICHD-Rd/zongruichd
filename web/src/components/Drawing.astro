@@ -1,12 +1,10 @@
 ---
 import robot from "../drawings/robot.svg?raw";
-import scene from "../drawings/scene.svg?raw";
 import screen from "../drawings/screen.svg?raw";
 import wiring from "../drawings/switch.svg?raw";
 
 interface Props {
-	/** Without it, the wide scene of the home page. */
-	about?: string;
+	about: string;
 }
 const { about } = Astro.props;
 
@@ -23,11 +21,10 @@ const art = [
 const [line1, line2] = Astro.locals.text.onScreen;
 const inWords = (svg: string) =>
 	svg.replace("{line1}", line1).replace("{line2}", line2);
-const picked = about ? art.find((entry) => entry.match.test(about)) : undefined;
+// The last one matches anything.
+const picked = art.find((entry) => entry.match.test(about)) ?? art[2];
 ---
-{picked
-    ? <div style={`height: 100%; background: var(--${picked.tone})`}><Fragment set:html={inWords(picked.svg)} /></div>
-    : <Fragment set:html={inWords(scene)} />}
+<div style={`height: 100%; background: var(--${picked.tone})`}><Fragment set:html={inWords(picked.svg)} /></div>
 
 <script>
 // The robot looks at the pointer.
