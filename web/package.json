@@ -53,7 +53,7 @@
   },
   "packageManager": "pnpm@9.14.4",
   "private": true,
-  "description": "Frontend of zongrui.org",
+  "description": "Frontend of zongruichd.cn",
   "engines": {
     "node": ">=22"
   }

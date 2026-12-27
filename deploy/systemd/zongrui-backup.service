@@ -1,5 +1,5 @@
 [Unit]
-Description=Back up zongrui.org database and media to R2 (restic)
+Description=Back up zongruichd.cn database and media to R2 (restic)
 After=network-online.target
 Wants=network-online.target
 

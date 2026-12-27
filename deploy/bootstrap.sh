@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# One-time (and safe to re-run) setup of zongrui.org on a Debian host that
+# One-time (and safe to re-run) setup of zongruichd.cn on a Debian host that
 # already runs BaoTa's nginx and cloudflared. Run as root from this directory:
 #
 #   bash bootstrap.sh /path/to/deploy-key.pub [more.pub ...]

@@ -1,4 +1,4 @@
-//! Backend of zongrui.org: a JSON API over SQLite, plus the admin commands.
+//! Backend of zongruichd.cn: a JSON API over SQLite, plus the admin commands.
 
 use std::sync::Arc;
 

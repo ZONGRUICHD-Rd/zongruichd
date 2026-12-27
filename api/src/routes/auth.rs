@@ -22,7 +22,7 @@ use crate::validate;
 const LOGIN_FAILED: &str = "用户名、密码或验证码有误";
 const TOO_MANY: &str = "尝试次数过多，请稍后再试";
 const BAD_LINK: &str = "设置链接无效或已过期";
-const TOTP_ISSUER: &str = "zongrui.org";
+const TOTP_ISSUER: &str = "zongruichd.cn";
 
 fn set_cookie(response: &mut Response, name: &str, value: &str, max_age: i64, http_only: bool, settings: &Settings) {
     let mut cookie = format!("{name}={value}; Max-Age={max_age}; Path=/; SameSite=Strict");

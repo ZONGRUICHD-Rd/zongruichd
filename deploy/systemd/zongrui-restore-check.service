@@ -1,5 +1,5 @@
 [Unit]
-Description=Restore the latest zongrui.org backup into a temp dir and verify it
+Description=Restore the latest zongruichd.cn backup into a temp dir and verify it
 After=network-online.target
 Wants=network-online.target
 

@@ -70,7 +70,7 @@ log "building the API"
 as_app install -D -m 0755 "$BASE/cargo-target/release/zongrui" "$RELEASE/bin/zongrui"
 
 log "building the frontend"
-PUBLIC_URL="$(as_app_env /bin/sh -c 'printf %s "${ZR_PUBLIC_BASE_URL:-https://zongrui.org}"')"
+PUBLIC_URL="$(as_app_env /bin/sh -c 'printf %s "${ZR_PUBLIC_BASE_URL:-https://zongruichd.cn}"')"
 (
   cd "$RELEASE/web"
   as_app npx --yes pnpm@"$PNPM" install --frozen-lockfile --reporter=silent

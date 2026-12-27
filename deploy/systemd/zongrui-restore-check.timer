@@ -1,5 +1,5 @@
 [Unit]
-Description=Monthly zongrui.org restore check
+Description=Monthly zongruichd.cn restore check
 
 [Timer]
 OnCalendar=*-*-01 02:10:00

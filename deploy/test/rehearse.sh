@@ -11,7 +11,7 @@ WORK=/var/tmp/rehearsal
 
 step() { printf '\n\033[1;34m#### %s\033[0m\n' "$*"; }
 fail() { printf '\033[31mFAILED: %s\033[0m\n' "$*" >&2; journalctl -u 'zongrui*' -n 60 --no-pager; exit 1; }
-site() { curl -sS --max-time 20 -H "Host: ${HOST:-zongrui.org}" "$@"; }
+site() { curl -sS --max-time 20 -H "Host: ${HOST:-zongruichd.cn}" "$@"; }
 
 # expect STATUS PATH [HEADER-PATTERN]
 expect() {
@@ -39,8 +39,12 @@ check_site() {
   expect 404 /_image/?href=/avatar.jpg
   expect 308 /articles/some-article/ 'location: /posts/some-article/'
   expect 200 "$(site http://127.0.0.1:18080/ | grep -oE '/_astro/[^"]+\.css' | head -n1)" immutable
-  HOST=www.zongrui.org expect 301 /about/ 'location: https://zongrui.org/about/'
-  HOST=media.zongrui.org expect 404 /media/none.webp
+  for old in www.zongruichd.cn zongrui.org www.zongrui.org v2.zongrui.org; do
+    HOST=$old expect 301 '/archive/?tag=a' 'location: https://zongruichd.cn/archive/\?tag=a'
+  done
+  HOST=media.zongrui.org expect 301 /media/none.webp 'location: https://media.zongruichd.cn/media/none.webp'
+  HOST=media.zongruichd.cn expect 404 /media/none.webp
+  grep -q '<link rel="canonical" href="https://zongruichd.cn/' <<<"$(site http://127.0.0.1:18080/)" || fail "the pages name another domain"
 }
 
 # language WANTED [CURL-ARGUMENT...]: asks twice, for the second answer may
@@ -109,7 +113,7 @@ check_site
 check_languages
 systemctl is-active zongrui.service zongrui-web.service
 ! journalctl -u zongrui.service -u zongrui-web.service --no-pager | grep ERROR || fail "errors in the log"
-zongrui-admin create-admin tester | grep -o 'https://zongrui.org/console/setup/' || fail "no setup link"
+zongrui-admin create-admin tester | grep -o 'https://zongruichd.cn/console/setup/' || fail "no setup link"
 
 step "back up and restore"
 cat > /etc/zongrui/restic.env <<'CONF'

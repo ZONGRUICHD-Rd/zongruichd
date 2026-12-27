@@ -8,7 +8,7 @@ const api = process.env.ZR_API_ORIGIN ?? "http://127.0.0.1:18232";
 
 // https://astro.build/config
 export default defineConfig({
-	site: process.env.ZR_PUBLIC_BASE_URL ?? "https://zongrui.org",
+	site: process.env.ZR_PUBLIC_BASE_URL ?? "https://zongruichd.cn",
 	base: "/",
 	trailingSlash: "always",
 	output: "server",

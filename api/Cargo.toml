@@ -3,7 +3,7 @@ name = "zongrui"
 version = "3.0.0"
 edition = "2024"
 rust-version = "1.89"
-description = "API server and admin commands for zongrui.org"
+description = "API server and admin commands for zongruichd.cn"
 publish = false
 
 [dependencies]

@@ -1,5 +1,5 @@
 [Unit]
-Description=zongrui.org API
+Description=zongruichd.cn API
 After=network.target
 
 [Service]

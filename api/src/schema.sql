@@ -1,4 +1,4 @@
--- Tables of zongrui.org. Times are UTC text: YYYY-MM-DD HH:MM:SS.ffffff
+-- Tables of zongruichd.cn. Times are UTC text: YYYY-MM-DD HH:MM:SS.ffffff
 
 CREATE TABLE admin_sessions (
     token_hash VARCHAR(64) NOT NULL,
