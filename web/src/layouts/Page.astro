@@ -1,0 +1,49 @@
+---
+import Footer from "@components/Footer.astro";
+import Header from "@components/Header.astro";
+import type { ComponentProps } from "astro/types";
+import Layout from "./Layout.astro";
+
+type Props = ComponentProps<typeof Layout>;
+---
+<Layout {...Astro.props}>
+    <slot name="head" slot="head" />
+    <Header />
+    <main id="main" class="wrap" tabindex="-1" style="outline: none"><slot /></main>
+    <Footer />
+</Layout>
+
+<script>
+import PhotoSwipeLightbox from "photoswipe/lightbox";
+import "photoswipe/style.css";
+import { text } from "../i18n/client";
+
+// A picture opens in full size on a click.
+const pictures = ".custom-md img, .cover img, .gallery img";
+if (document.querySelector(pictures)) {
+	const lightbox = new PhotoSwipeLightbox({
+		gallery: pictures,
+		pswpModule: () => import("photoswipe"),
+		padding: { top: 20, bottom: 20, left: 20, right: 20 },
+		wheelToZoom: true,
+		arrowPrev: false,
+		arrowNext: false,
+		counter: false,
+		closeTitle: text.close,
+		zoomTitle: text.zoom,
+		imageClickAction: "close",
+		tapAction: "close",
+		doubleTapAction: "zoom",
+	});
+	lightbox.addFilter("domItemData", (item, element) => {
+		if (element instanceof HTMLImageElement) {
+			item.src = element.src;
+			item.msrc = element.src;
+			item.w = element.naturalWidth || window.innerWidth;
+			item.h = element.naturalHeight || window.innerHeight;
+		}
+		return item;
+	});
+	lightbox.init();
+}
+</script>

@@ -41,7 +41,7 @@ load("");
             <StatusPill status={article.status} />
         </a>
     {:else}
-        <p class="px-3 py-2 text-50">{notice.busy ? "读取中…" : "没有文章。"}</p>
+        <p class="px-3 py-2 text-50">{notice.busy ? "正在加载…" : "暂无文章。"}</p>
     {/each}
     {#if cursor}<button type="button" class="button m-3" disabled={notice.busy} onclick={() => load(status, true)}>更多</button>{/if}
 </div>

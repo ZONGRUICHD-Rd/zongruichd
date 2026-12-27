@@ -128,26 +128,41 @@ export type SectionKey =
 	| "articles"
 	| "sites"
 	| "contact";
-export type SectionHeading = { title: string; label: string; intro: string };
-export type ContactItem = { label: string; value: string; href: string };
-export type SiteLink = {
+/** The languages a text may be translated into. */
+export type Translated = "zh-Hant" | "en";
+export type Translations<T> = Record<Translated, T>;
+/** Only the console gets to see translations; pages ask for one language. */
+type WithTranslations<T> = { translations?: Partial<Translations<T>> };
+
+export type HeadingText = { label: string; intro: string };
+export type SectionHeading = HeadingText & {
 	title: string;
-	description: string;
+} & WithTranslations<HeadingText>;
+export type ContactText = { label: string };
+export type ContactItem = ContactText & {
+	value: string;
+	href: string;
+} & WithTranslations<ContactText>;
+export type SiteLinkText = { title: string; description: string };
+export type SiteLink = SiteLinkText & {
 	url: string;
 	imageUrl: string;
-};
-export type SiteContent = {
-	name: string;
+} & WithTranslations<SiteLinkText>;
+export type SiteText = {
 	epitaph: string;
-	avatarUrl: string;
-	heroLines: string[];
 	seoTitle: string;
 	seoDescription: string;
+	footerNote: string;
+};
+export type SiteTranslation = SiteText & { bio: string; heroLines: string[] };
+export type SiteContent = SiteText & {
+	name: string;
+	avatarUrl: string;
+	heroLines: string[];
 	sections: Record<SectionKey, SectionHeading>;
 	contacts: ContactItem[];
 	sites: SiteLink[];
-	footerNote: string;
-};
+} & WithTranslations<SiteTranslation>;
 export type Site = {
 	bio: string;
 	themeColor: string;
@@ -156,24 +171,29 @@ export type Site = {
 };
 export type SiteInfo = Site & { turnstileSiteKey: string | null };
 
-export type Project = {
-	id: string;
-	slug: string;
+export type Fact = { value: string; label: string };
+export type StackItem = { name: string; detail: string };
+export type ProjectText = {
 	title: string;
 	kicker: string;
 	summary: string;
 	stateLabel: string;
+};
+export type Project = ProjectText & {
+	id: string;
+	slug: string;
 	coverUrl: string;
 	repositoryUrl: string;
-	facts: { value: string; label: string }[];
-	stack: { name: string; detail: string }[];
+	facts: (Fact & WithTranslations<Fact>)[];
+	stack: (StackItem & WithTranslations<StackItem>)[];
 	contentHtml: string;
 	updatedAt: string;
 };
+export type ProjectTranslation = ProjectText & { contentJson: RichDocument };
 export type AdminProject = Project & {
 	status: "draft" | "published";
 	contentJson: RichDocument;
-};
+} & WithTranslations<ProjectTranslation>;
 export type ProjectInput = Omit<
 	AdminProject,
 	"id" | "contentHtml" | "updatedAt"

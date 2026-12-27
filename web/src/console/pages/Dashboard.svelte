@@ -44,7 +44,7 @@ notice.run(async () => {
     <a href="/console/articles/new/" class="button-solid">写文章</a>
 </PageHead>
 {#if recoveryCodesLeft <= 2}
-    <div class="card-base px-6 py-4 text-75">恢复码只剩 {recoveryCodesLeft} 条，<a href="/console/security/" class="link text-[var(--primary)] font-medium">去重新生成</a></div>
+    <div class="card-base px-6 py-4 text-75">恢复码只剩 {recoveryCodesLeft} 条，<a href="/console/security/" class="link font-medium">生成新的</a></div>
 {/if}
 <dl class="grid grid-cols-2 md:grid-cols-5 gap-4">
     {#each numbers as number (number.name)}
@@ -55,7 +55,7 @@ notice.run(async () => {
     {/each}
 </dl>
 <section class="card-base px-6 py-5">
-    <h2 class="title-mark mb-3">最近改过的文章</h2>
+    <h2 class="title-mark mb-3">最近改过</h2>
     {#each recent as article (article.id)}
         <a href="/console/articles/{article.id}/" class="btn-plain !justify-start gap-3 min-h-11 px-3 -mx-3 rounded-lg">
             <span class="font-medium truncate">{article.title}</span>
@@ -63,6 +63,6 @@ notice.run(async () => {
             <span class="ml-auto shrink-0 text-sm text-50">{formatDateTime(article.updatedAt)}</span>
         </a>
     {:else}
-        {#if !notice.busy}<p class="text-50">还没有文章。</p>{/if}
+        {#if !notice.busy}<p class="text-50">暂无文章。</p>{/if}
     {/each}
 </section>

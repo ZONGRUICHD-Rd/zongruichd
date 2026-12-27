@@ -1,0 +1,15 @@
+---
+import type { SectionHeading } from "@/types/api";
+
+interface Props {
+	section: SectionHeading;
+	id: string;
+	more?: { href: string; name: string };
+}
+const { section, id, more } = Astro.props;
+---
+<header class="section-head">
+    <h2 class="serif" id={id}>{section.label}</h2>
+    {more && <a href={more.href} class="link">{more.name}</a>}
+    {section.intro && <p>{section.intro}</p>}
+</header>

@@ -25,8 +25,8 @@ async fn site_settings() {
     let admin = site.admin();
     let initial = admin.get("/site").await.expect(200);
     assert_eq!(initial["turnstileSiteKey"], "public-key");
-    assert_eq!(initial["site"]["content"]["epitaph"], "Programming in Ciallo～(∠・ω< )⌒★");
-    assert_eq!(initial["site"]["content"]["sections"]["works"]["label"], "技术作品");
+    assert_eq!(initial["site"]["content"]["epitaph"], "Ciallo～(∠・ω< )⌒★");
+    assert_eq!(initial["site"]["content"]["sections"]["works"]["label"], "作品");
 
     let put = async |body: Value| admin.json(Method::PUT, "/admin/site", body).await;
     let saved = put(settings(json!({}))).await.expect(200)["site"].clone();
@@ -121,7 +121,7 @@ async fn comments_and_moderation() {
     // A deleted comment stays only as long as it holds visible replies.
     moderate(&root, "delete").await.expect(200);
     let placeholder = listed().await.expect(200)["items"][0].clone();
-    assert_eq!((&placeholder["nickname"], &placeholder["body"]), (&json!("已删除"), &json!("此评论已删除。")));
+    assert_eq!((&placeholder["nickname"], &placeholder["body"]), (&json!("已删除"), &json!("这条评论已删除。")));
     moderate(&reply, "hide").await.expect(200);
     assert_eq!(listed().await.expect(200)["items"], json!([]));
     assert_eq!(admin.get("/admin/comments?status=deleted").await.expect(200)["items"][0]["body"], "第一条评论");
@@ -256,4 +256,74 @@ async fn hosts_methods_and_headers() {
     visitor.post("/articles", json!({})).await.expect(405);
     // The Galgame section is gone.
     visitor.get("/galgames").await.expect(404);
+}
+
+#[tokio::test]
+async fn translations() {
+    let site = Site::new();
+    let admin = site.admin();
+    let content = json!({
+        "heroLines": ["你好"], "footerNote": "备注",
+        "translations": { "en": { "bio": "I write Rust.", "heroLines": ["Hello", " "] }, "zh-Hant": { "bio": "寫 Rust。" } },
+        "sections": { "works": { "label": "作品", "translations": { "en": { "label": "Work" } } } },
+        "contacts": [{ "label": "邮箱", "href": "https://example.test", "translations": { "en": { "label": "Mail" } } }],
+        "sites": [{ "title": "站", "url": "https://example.test", "translations": { "en": { "description": "A site." } } }],
+    });
+    let saved = admin.json(Method::PUT, "/admin/site", settings(content.clone())).await.expect(200);
+    assert_eq!(saved["site"]["content"]["translations"]["en"]["heroLines"], json!(["Hello"]));
+
+    let visitor = site.visitor();
+    let shown = async |language: &str| visitor.get(&format!("/site{language}")).await.expect(200)["site"].clone();
+    let english = shown("?lang=en").await;
+    assert_eq!(english["bio"], "I write Rust.");
+    assert_eq!(english["content"]["heroLines"], json!(["Hello"]));
+    assert_eq!(english["content"]["sections"]["works"]["label"], "Work");
+    assert_eq!(english["content"]["contacts"][0]["label"], "Mail");
+    assert_eq!(english["content"]["sites"][0]["description"], "A site.");
+    // What has no translation stays as it was written.
+    assert_eq!(english["content"]["sites"][0]["title"], "站");
+    assert_eq!(english["content"]["footerNote"], "备注");
+    let traditional = shown("?lang=zh-Hant").await;
+    assert_eq!(traditional["bio"], "寫 Rust。");
+    assert_eq!(traditional["content"]["heroLines"], json!(["你好"]));
+    assert_eq!(shown("").await, shown("?lang=zh-CN").await);
+    assert_eq!(shown("").await["bio"], "写 Rust。");
+    assert!(!shown("?lang=en").await.to_string().contains("translations"));
+    visitor.get("/site?lang=fr").await.expect(422);
+    let unknown = json!({ "translations": { "fr": { "bio": "x" } } });
+    admin.json(Method::PUT, "/admin/site", settings(unknown)).await.expect(422);
+
+    let mut input = project("one", "published");
+    let text = |text: &str| json!({ "type": "doc", "content": [{ "type": "paragraph", "content": [{ "type": "text", "text": text }] }] });
+    input["facts"][0]["translations"] = json!({ "en": { "label": "Control loop" } });
+    input["stack"][0]["translations"] = json!({ "en": { "detail": "No standard library" } });
+    input["translations"] = json!({
+        "en": { "title": "One", "contentJson": text("<Body>"), "contentHtml": "<script>" },
+        "zh-Hant": { "summary": "一句話說明。", "contentJson": { "type": "doc", "content": [{ "type": "paragraph" }] } },
+    });
+    let created = admin.post("/admin/projects", input.clone()).await.expect(201)["project"].clone();
+    assert_eq!(created["translations"]["en"]["title"], "One");
+    let one = async |language: &str| {
+        visitor.get(&format!("/projects/one?lang={language}")).await.expect(200)["project"].clone()
+    };
+    let english = one("en").await;
+    assert_eq!(english["title"], "One");
+    assert_eq!(english["contentHtml"], "<p>&lt;Body&gt;</p>");
+    assert_eq!(english["summary"], "一句话说明。");
+    assert_eq!(english["facts"][0], json!({ "value": "1 kHz", "label": "Control loop" }));
+    assert_eq!(english["stack"][0], json!({ "name": "Rust", "detail": "No standard library" }));
+    let traditional = one("zh-Hant").await;
+    assert_eq!(traditional["summary"], "一句話說明。");
+    assert_eq!(traditional["contentHtml"], "<p>正文</p>");
+    assert_eq!(visitor.get("/projects?lang=en").await.expect(200)["items"][0]["title"], "One");
+    assert_eq!(one("zh-CN").await["title"], "Project one");
+
+    // What the console reads, it can send back.
+    for key in ["id", "contentHtml", "createdAt", "updatedAt", "sortOrder"] {
+        input.as_object_mut().unwrap().remove(key);
+    }
+    input["translations"] = created["translations"].clone();
+    let path = format!("/admin/projects/{}", created["id"].as_str().unwrap());
+    let again = admin.json(Method::PUT, &path, input).await.expect(200);
+    assert_eq!(again["project"]["translations"], created["translations"]);
 }

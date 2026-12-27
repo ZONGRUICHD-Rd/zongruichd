@@ -1,18 +1,35 @@
 ---
-import ArchivePanel from "@components/ArchivePanel.astro";
-import I18nKey from "@i18n/i18nKey";
-import { i18n } from "@i18n/translation";
-import MainGridLayout from "@layouts/MainGridLayout.astro";
-import { getArchive } from "../utils/api-server";
+import Entries from "@components/Entries.astro";
+import Page from "@layouts/Page.astro";
+import { getArchive, getTags } from "@utils/api-server";
+import { formatDate } from "@utils/date-utils";
+import { getTagUrl, url } from "@utils/url-utils";
 
-const wanted = Astro.url.searchParams.getAll("tag");
-const posts = (await getArchive()).filter(
-	(post) => !wanted.length || post.tags.some((tag) => wanted.includes(tag)),
-);
+const { site, text } = Astro.locals;
+const section = site.content.sections.articles;
+const wanted = Astro.url.searchParams.get("tag");
+const [all, tags] = await Promise.all([getArchive(), getTags()]);
+const articles = all.filter((item) => !wanted || item.tags.includes(wanted));
+const years = [
+	...Map.groupBy(articles, (item) => formatDate(item.publishedAt).slice(0, 4)),
+];
 ---
-
-<MainGridLayout title={i18n(I18nKey.archive)}>
-    {posts.length > 0
-        ? <ArchivePanel posts={posts} />
-        : <div class="card-base px-9 py-6 text-75">{wanted.length ? "这个标签下还没有文章。" : "还没有文章。"}</div>}
-</MainGridLayout>
+<Page title={section.label} description={section.intro}>
+    <header class="page-head">
+        <h1 class="serif">{section.label}</h1>
+        {section.intro && <p>{section.intro}</p>}
+    </header>
+    {tags.length > 0 &&
+        <nav class="tags" aria-label={text.filterByTag}>
+            <a href={url("/archive/")} class="tag" aria-current={wanted ? undefined : "page"}>{text.all}</a>
+            {tags.map((tag) => <a href={getTagUrl(tag.name)} class="tag" aria-current={tag.name === wanted ? "page" : undefined}>{tag.name}</a>)}
+        </nav>
+    }
+    {years.map(([year, items]) => (
+        <section class="year">
+            <h2 class="serif">{year}</h2>
+            <Entries articles={items} />
+        </section>
+    ))}
+    {articles.length === 0 && <p class="year empty">{wanted ? text.noWritingWithTag : text.noWriting}</p>}
+</Page>

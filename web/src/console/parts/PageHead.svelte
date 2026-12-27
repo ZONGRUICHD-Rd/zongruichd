@@ -18,7 +18,7 @@ $effect(() => {
     {@render children?.()}
 </header>
 {#if notice.text}
-    <div class="card-base px-6 py-3 flex items-center gap-4 {notice.ok ? 'text-75' : 'text-red-600 dark:text-red-400'}" role={notice.ok ? "status" : "alert"}>
+    <div class="card-base px-6 py-3 flex items-center gap-4 {notice.ok ? 'text-75' : 'text-[var(--danger)]'}" role={notice.ok ? "status" : "alert"}>
         <span class="mr-auto">{notice.text}</span>
         <button type="button" class="link text-sm text-50" onclick={() => notice.say("")}>关闭</button>
     </div>

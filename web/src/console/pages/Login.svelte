@@ -22,7 +22,7 @@ function submit(event: SubmitEvent) {
 </script>
 
 <form class="card-base max-w-md mx-4 md:mx-auto mt-[12vh] p-8 flex flex-col gap-4" onsubmit={submit}>
-    <h1 class="title-mark !text-2xl before:!top-[0.6rem]">登录后台</h1>
+    <h1 class="title-mark !text-2xl">登录后台</h1>
     <label class="text-sm text-50">用户名
         <input class="field" bind:value={username} autocomplete="username" required>
     </label>
@@ -31,9 +31,9 @@ function submit(event: SubmitEvent) {
     </label>
     <label class="text-sm text-50">验证码
         <input class="field" bind:value={code} inputmode="numeric" autocomplete="one-time-code" minlength="6" maxlength="16" required
-               placeholder="身份验证器里的 6 位数，或一条恢复码">
+               placeholder="验证器里的 6 位数，或一条恢复码">
     </label>
-    {#if notice.text}<p role="alert" class="text-red-600 dark:text-red-400">{notice.text}</p>{/if}
+    {#if notice.text}<p role="alert" class="text-[var(--danger)]">{notice.text}</p>{/if}
     <button type="submit" class="button-solid" disabled={notice.busy}>{notice.busy ? "登录中…" : "登录"}</button>
-    <a href="/" class="link self-center text-sm text-50">回到网站</a>
+    <a href="/" class="link self-center text-sm text-50">回网站</a>
 </form>

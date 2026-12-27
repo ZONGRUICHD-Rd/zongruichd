@@ -1,11 +1,20 @@
 import { defineMiddleware } from "astro:middleware";
-import { getSite, getTags } from "@utils/api-server";
+import { getSite, hasGallery } from "@utils/api-server";
+import type { APIContext } from "astro";
+import {
+	isLanguage,
+	LANGUAGE_COOKIE,
+	type Language,
+	languageFor,
+	textIn,
+} from "@/i18n";
 
 const HTML_CACHE = "public, max-age=30, s-maxage=300, stale-if-error=604800";
 
-function unavailable() {
+function unavailable(language: Language) {
+	const text = textIn(language);
 	return new Response(
-		'<!doctype html><html lang="zh-CN"><meta charset="utf-8"><title>暂时打不开</title><p>网站暂时打不开，请过一会儿再试。</p></html>',
+		`<!doctype html><html lang="${language}"><meta charset="utf-8"><title>${text.unavailableTitle}</title><p>${text.unavailable}</p></html>`,
 		{
 			status: 503,
 			headers: {
@@ -21,7 +30,23 @@ function unavailable() {
 function movedTo(path: string) {
 	const article = path.match(/^\/articles\/([^/]+)\/?$/);
 	if (article) return `/posts/${article[1]}/`;
-	return /^\/articles\/?$/.test(path) ? "/archive/" : null;
+	if (/^\/articles\/?$/.test(path)) return "/archive/";
+	// The home page introduces its owner.
+	return /^\/about\/?$/.test(path) ? "/" : null;
+}
+
+/** The language of a page; the console has only the original one. */
+function languageOf({ cookies, request, url }: APIContext): Language {
+	if (url.pathname.startsWith("/console")) return "zh-CN";
+	const chosen = [
+		// nginx has already worked it out.
+		request.headers.get("X-ZR-Language"),
+		cookies.get(LANGUAGE_COOKIE)?.value,
+	];
+	return (
+		chosen.find(isLanguage) ??
+		languageFor(request.headers.get("Accept-Language"))
+	);
 }
 
 export const onRequest = defineMiddleware(async (context, next) => {
@@ -29,10 +54,16 @@ export const onRequest = defineMiddleware(async (context, next) => {
 	const moved = movedTo(pathname);
 	if (moved) return context.redirect(moved, 308);
 
+	const language = languageOf(context);
+	context.locals.language = language;
+	context.locals.text = textIn(language);
 	try {
-		const [site, tags] = await Promise.all([getSite(), getTags()]);
+		const [site, gallery] = await Promise.all([
+			getSite(language),
+			hasGallery(),
+		]);
 		context.locals.site = site;
-		context.locals.tags = tags;
+		context.locals.hasGallery = gallery;
 		const response = await next();
 		if (!response.headers.has("Cache-Control")) {
 			const cacheable =
@@ -42,9 +73,11 @@ export const onRequest = defineMiddleware(async (context, next) => {
 				cacheable ? HTML_CACHE : "no-store",
 			);
 		}
+		// Every language has the same address.
+		response.headers.set("Vary", "Accept-Language, Cookie");
 		return response;
 	} catch (error) {
 		console.error(`${pathname}:`, error);
-		return unavailable();
+		return unavailable(language);
 	}
 });

@@ -169,7 +169,11 @@ pub async fn remove(_: AdminWrite, State(state): State<AppState>, Path(id): Path
             if used("SELECT 1 FROM articles WHERE instr(content_html, ?1)", &media.path)? {
                 return Err(ApiError::conflict("media is used in article content"));
             }
-            if used("SELECT 1 FROM projects WHERE instr(content_html, ?1) OR instr(cover_url, ?1)", &media.path)? {
+            if used(
+                "SELECT 1 FROM projects
+                 WHERE instr(content_html, ?1) OR instr(cover_url, ?1) OR instr(translations_json, ?1)",
+                &media.path,
+            )? {
                 return Err(ApiError::conflict("media is used in a project"));
             }
             if used("SELECT 1 FROM gallery_images WHERE media_id = ?1", &media.id)? {

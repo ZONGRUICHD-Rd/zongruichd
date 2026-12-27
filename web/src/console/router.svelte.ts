@@ -39,7 +39,7 @@ class Router {
 	}
 
 	private mayLeave() {
-		return !this.unsaved || confirm("还有没保存的修改，确定离开吗？");
+		return !this.unsaved || confirm("有未保存的修改，仍要离开？");
 	}
 }
 

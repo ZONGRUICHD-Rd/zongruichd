@@ -13,10 +13,10 @@ pub fn present<'de, D: Deserializer<'de>, T: Deserialize<'de>>(deserializer: D) 
 fn check_length(field: &str, value: &str, min: usize, max: usize) -> ApiResult<()> {
     let length = value.chars().count();
     if length < min {
-        return Err(ApiError::field(&["body", field], if min == 1 { "不能为空" } else { "太短" }));
+        return Err(ApiError::field(&["body", field], if min == 1 { "不能为空" } else { "太短了" }));
     }
     if length > max {
-        return Err(ApiError::field(&["body", field], &format!("最多 {max} 个字符")));
+        return Err(ApiError::field(&["body", field], &format!("最多写 {max} 个字符")));
     }
     Ok(())
 }
@@ -49,7 +49,7 @@ pub fn exact(field: &str, value: &str, min: usize, max: usize) -> ApiResult<()> 
 
 pub fn at_most(field: &str, count: usize, max: usize) -> ApiResult<()> {
     if count > max {
-        return Err(ApiError::field(&["body", field], &format!("最多 {max} 项")));
+        return Err(ApiError::field(&["body", field], &format!("最多放 {max} 项")));
     }
     Ok(())
 }
@@ -74,7 +74,7 @@ pub fn link(field: &str, value: &mut String, min: usize, max: usize) -> ApiResul
     if value.is_empty() || is_site_path(value) || (known && !value.chars().any(|char| (char as u32) < 33)) {
         return Ok(());
     }
-    Err(ApiError::field(&["body", field], "请填写 https://、mailto: 等完整链接，或以 / 开头的站内路径"))
+    Err(ApiError::field(&["body", field], "请填写完整链接（例如 https:// 开头），或以 / 开头的站内地址"))
 }
 
 /// Images must come from this site or its media host, so the page's
@@ -85,7 +85,7 @@ pub fn image(field: &str, value: &mut String, max: usize, media_base: &str) -> A
     if value.is_empty() || ((is_site_path(value) || uploaded) && !value.contains("..")) {
         return Ok(());
     }
-    Err(ApiError::field(&["body", field], "图片只能用本站路径或已上传的图片"))
+    Err(ApiError::field(&["body", field], "只能用本站的图片，请先上传"))
 }
 
 /// Collapses spaces, checks lengths and drops repeats (ignoring case).

@@ -1,0 +1,67 @@
+/* The palette. `theme.js` puts `.dark` on <html> before the first paint. */
+:root {
+    /* The same in both themes: drawings and the footer. */
+    --slate: #141413;
+    --ivory: #faf9f5;
+    --oat: #e3dacc;
+    --clay: #d97757;
+    --cactus: #bcd1ca;
+    --heather: #cbcadb;
+    --sky: #a9c4de;
+
+    --bg: #faf9f5;
+    --bg-sunk: #f0eee6;
+    --bg-raised: #ffffff;
+    --ink: #141413;
+    --ink-soft: #3d3d3a;
+    --ink-muted: #6b6a63;
+    --line: #dedcd1;
+    --line-strong: #8f8d83;
+    /* Clay is too light for text on ivory. */
+    --accent: #a94f2d;
+    --accent-wash: #f6e4db;
+    --danger: #a3341f;
+    --code-bg: #1f1e1b;
+    --code-bar: #2c2b28;
+
+    --sans: "Instrument Sans Variable", "PingFang SC", "Hiragino Sans GB", "Noto Sans SC", "Microsoft YaHei UI", "Microsoft YaHei", system-ui, sans-serif;
+    --serif: "Source Serif 4 Variable", "Noto Serif SC", "Source Han Serif SC", "Songti SC", serif;
+    --mono: "JetBrains Mono Variable", ui-monospace, "SFMono-Regular", "Cascadia Mono", Consolas, monospace;
+
+    --gutter: clamp(1.25rem, 4.5vw, 4rem);
+    --wide: 74rem;
+    --measure: 42rem;
+    --header: 4.5rem;
+    --radius: 0.5rem;
+    --radius-panel: 1.25rem;
+
+    color-scheme: light;
+}
+
+:lang(zh-Hant) {
+    --sans: "Instrument Sans Variable", "PingFang TC", "Noto Sans TC", "Microsoft JhengHei UI", "Microsoft JhengHei", system-ui, sans-serif;
+    --serif: "Source Serif 4 Variable", "Noto Serif TC", "Source Han Serif TC", "Songti TC", serif;
+}
+/* An article in Simplified Chinese on a page in Traditional. */
+:lang(zh-Hant) :lang(zh-CN) {
+    --sans: "Instrument Sans Variable", "PingFang SC", "Hiragino Sans GB", "Noto Sans SC", "Microsoft YaHei UI", "Microsoft YaHei", system-ui, sans-serif;
+    --serif: "Source Serif 4 Variable", "Noto Serif SC", "Source Han Serif SC", "Songti SC", serif;
+}
+
+:root.dark {
+    --bg: #21201d;
+    --bg-sunk: #383733;
+    --bg-raised: #2c2b28;
+    --ink: #f3f1ea;
+    --ink-soft: #d0cdc2;
+    --ink-muted: #a19e93;
+    --line: #3e3d38;
+    --line-strong: #77756c;
+    --accent: #eda287;
+    --accent-wash: #46322a;
+    --danger: #f0937c;
+    --code-bg: #171614;
+    --code-bar: #2c2b28;
+
+    color-scheme: dark;
+}

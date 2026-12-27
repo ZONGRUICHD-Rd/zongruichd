@@ -1,0 +1,20 @@
+---
+import "@fontsource-variable/jetbrains-mono";
+
+interface Props {
+	html: string;
+}
+---
+<div class="prose !max-w-none custom-md" set:html={Astro.props.html} />
+
+<script>
+document.addEventListener("click", async (event) => {
+	const button = (event.target as Element).closest(".copy-btn");
+	if (!button) return;
+	const lines = button.closest("pre")?.querySelectorAll("code .code:not(summary *)") ?? [];
+	const code = [...lines].map((line) => (line.textContent === "\n" ? "" : line.textContent)).join("\n");
+	await navigator.clipboard.writeText(code);
+	button.classList.add("success");
+	setTimeout(() => button.classList.remove("success"), 1500);
+});
+</script>

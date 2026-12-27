@@ -1,0 +1,63 @@
+---
+import robot from "../drawings/robot.svg?raw";
+import scene from "../drawings/scene.svg?raw";
+import screen from "../drawings/screen.svg?raw";
+import wiring from "../drawings/switch.svg?raw";
+
+interface Props {
+	/** Without it, the wide scene of the home page. */
+	about?: string;
+}
+const { about } = Astro.props;
+
+const art = [
+	{
+		match: /switch|network|交[换換]|网络|網路|路由|server|服务器/i,
+		svg: wiring,
+		tone: "heather",
+	},
+	{ match: /robo|机器人|嵌入式|电机/i, svg: robot, tone: "cactus" },
+	{ match: /./, svg: screen, tone: "sky" },
+];
+const picked = about ? art.find((entry) => entry.match.test(about)) : undefined;
+---
+{picked
+    ? <div style={`height: 100%; background: var(--${picked.tone})`}><Fragment set:html={picked.svg} /></div>
+    : <Fragment set:html={scene} />}
+
+<script>
+// The robot looks at the pointer.
+const looks = [...document.querySelectorAll<SVGGElement>(".d-look")];
+const canMove =
+	matchMedia("(hover: hover)").matches &&
+	!matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+function look(x: number, y: number) {
+	for (const group of looks) {
+		const eye = group.querySelector<SVGPathElement>(".d-eye");
+		const pupil = group.querySelector<SVGPathElement>(".d-pupil");
+		const toScreen = eye?.getScreenCTM();
+		if (!eye || !pupil || !toScreen) continue;
+		const centre = (path: SVGPathElement) => {
+			const box = path.getBBox();
+			return new DOMPoint(box.x + box.width / 2, box.y + box.height / 2);
+		};
+		const from = centre(eye);
+		const to = new DOMPoint(x, y).matrixTransform(toScreen.inverse());
+		const distance = Math.hypot(to.x - from.x, to.y - from.y) || 1;
+		const reach = Math.min(eye.getBBox().width * 0.24, distance) / distance;
+		const rest = centre(pupil);
+		const moveX = from.x + (to.x - from.x) * reach - rest.x;
+		const moveY = from.y + (to.y - from.y) * reach - rest.y;
+		pupil.style.translate = `${moveX}px ${moveY}px`;
+	}
+}
+
+if (looks.length > 0 && canMove) {
+	let frame = 0;
+	addEventListener("pointermove", ({ clientX, clientY }) => {
+		cancelAnimationFrame(frame);
+		frame = requestAnimationFrame(() => look(clientX, clientY));
+	});
+}
+</script>

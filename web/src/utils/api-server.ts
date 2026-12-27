@@ -1,10 +1,10 @@
 // Reads the Rust API while a page is being rendered. Browsers use
 // `api-client.ts` instead.
+import type { Language } from "@/i18n";
 import type {
 	ArchiveItem,
 	Article,
 	ArticleLink,
-	ArticleSummary,
 	CursorPage,
 	GalleryImage,
 	Project,
@@ -31,18 +31,12 @@ async function need<T>(path: string): Promise<T> {
 	return found.data;
 }
 
-export async function getSite(): Promise<SiteInfo> {
+export async function getSite(language: Language): Promise<SiteInfo> {
 	const { site, turnstileSiteKey } = await need<{
 		site: Site;
 		turnstileSiteKey: string | null;
-	}>("/site");
+	}>(`/site?lang=${language}`);
 	return { ...site, turnstileSiteKey };
-}
-
-export function getArticles(page: number, limit: number) {
-	return need<{ items: ArticleSummary[]; total: number }>(
-		`/articles?page=${page}&limit=${limit}`,
-	);
 }
 
 export async function getArchive() {
@@ -67,14 +61,17 @@ export async function getArticle(slug: string) {
 	);
 }
 
-export async function getProjects() {
-	return (await need<{ items: Project[] }>("/projects")).items;
+export async function getProjects(language: Language) {
+	return (await need<{ items: Project[] }>(`/projects?lang=${language}`)).items;
 }
 
-export async function getProject(slug: string) {
+export async function getProject(slug: string, language: Language) {
 	return (
-		(await read<{ project: Project }>(`/projects/${encodeURIComponent(slug)}`))
-			?.data.project ?? null
+		(
+			await read<{ project: Project }>(
+				`/projects/${encodeURIComponent(slug)}?lang=${language}`,
+			)
+		)?.data.project ?? null
 	);
 }
 
@@ -89,4 +86,9 @@ export async function getGallery() {
 		cursor = page.nextCursor;
 	}
 	return images;
+}
+
+export async function hasGallery() {
+	const page = await need<CursorPage<GalleryImage>>("/gallery?limit=1");
+	return page.items.length > 0;
 }

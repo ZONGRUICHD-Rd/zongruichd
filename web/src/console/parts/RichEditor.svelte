@@ -35,13 +35,12 @@ onMount(() => {
 				heading: { levels: [2, 3] },
 				link: { openOnClick: false, defaultProtocol: "https" },
 			}),
-			Placeholder.configure({ placeholder: "开始写正文…" }),
+			Placeholder.configure({ placeholder: "从这里开始写…" }),
 			FigureImage,
 		],
 		editorProps: {
 			attributes: {
-				class:
-					"prose dark:prose-invert prose-base !max-w-none custom-md min-h-[24rem] outline-0",
+				class: "prose prose-base !max-w-none custom-md min-h-[24rem] outline-0",
 				"aria-label": "正文",
 			},
 		},
@@ -173,7 +172,7 @@ const tools: (Tool | null)[] = $derived.by(() => {
 
 function editLink() {
 	const href = prompt(
-		"链接地址，留空就移除链接",
+		"链接地址，留空则移除链接",
 		editor?.getAttributes("link").href ?? "https://",
 	);
 	if (href === null) return;
@@ -188,7 +187,7 @@ function editCode() {
 		chain().toggleCodeBlock().run();
 		return;
 	}
-	const language = prompt("代码语言，例如 rust、bash；可以留空", "");
+	const language = prompt("代码语言，例如 rust、bash，可留空", "");
 	if (language === null) return;
 	const name = language.trim().toLowerCase();
 	chain()
@@ -220,12 +219,12 @@ function saveFigure(event: SubmitEvent) {
 }
 </script>
 
-<div class="sticky top-0 z-10 flex flex-wrap items-center gap-0.5 py-2 bg-[var(--card-bg)] border-b border-dashed border-[var(--line-divider)]" role="toolbar" aria-label="正文格式">
+<div class="sticky top-0 z-10 flex flex-wrap items-center gap-0.5 py-2 bg-[var(--bg-raised)] border-b border-[var(--line)]" role="toolbar" aria-label="正文格式">
     {#each tools as tool}
         {#if tool}
             <button type="button" title={tool.name} aria-label={tool.name} disabled={tool.off} onclick={tool.run}
                     aria-pressed={tool.active && editor?.isActive(...tool.active)}
-                    class="btn-plain h-9 w-9 rounded-lg disabled:opacity-30 aria-pressed:bg-[var(--btn-plain-bg-hover)] aria-pressed:text-[var(--primary)]">
+                    class="btn-plain h-9 w-8 rounded-lg disabled:opacity-30 aria-pressed:bg-[var(--bg-sunk)] aria-pressed:text-[var(--ink)]">
                 <Icon icon={tool.icon} class="text-xl"></Icon>
             </button>
         {:else}
@@ -241,7 +240,7 @@ function saveFigure(event: SubmitEvent) {
             {#if figure.src}<img src={figure.src} alt="" class="h-24 rounded-lg object-cover">{/if}
             <button type="button" class="button" onclick={() => { picking = true; }}>{figure.src ? "换一张" : "选择图片"}</button>
         </div>
-        <label class="text-sm text-50">图片里有什么（读屏软件会读出来，纯装饰可以留空）
+        <label class="text-sm text-50">画面描述，供读屏软件朗读；纯装饰可留空
             <input class="field" bind:value={figure.alt} maxlength="160">
         </label>
         <label class="text-sm text-50">图注
@@ -279,12 +278,12 @@ function saveFigure(event: SubmitEvent) {
     display: none;
 }
 .rich-editor :global(.ProseMirror-selectednode) {
-    outline: 2px solid var(--primary);
+    outline: 2px solid var(--clay);
     outline-offset: 4px;
     border-radius: 0.75rem;
 }
 .rich-editor :global(pre) {
-    background: var(--codeblock-bg);
+    background: var(--code-bg);
     border-radius: 0.75rem;
 }
 .rich-editor :global(pre code) {

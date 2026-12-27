@@ -9,6 +9,7 @@ let {
 	blank,
 	row,
 	onchange,
+	fixed = false,
 }: {
 	items: T[];
 	max: number;
@@ -16,6 +17,8 @@ let {
 	blank: () => T;
 	row: Snippet<[T]>;
 	onchange: () => void;
+	/** Only the rows can be edited, not the list. */
+	fixed?: boolean;
 } = $props();
 
 function move(index: number, by: number) {
@@ -37,14 +40,14 @@ function append() {
 
 <ol class="flex flex-col gap-3">
     {#each items as item, index (item)}
-        <li class="flex gap-2 rounded-xl border border-dashed border-[var(--line-divider)] p-4">
+        <li class="flex gap-2 rounded-xl border border-[var(--line)] p-4">
             <div class="grow min-w-0">{@render row(item)}</div>
-            <div class="flex flex-col">
+            {#if !fixed}<div class="flex flex-col">
                 <button type="button" aria-label="上移" disabled={index === 0} class="btn-plain h-8 w-8 rounded-lg disabled:opacity-30" onclick={() => move(index, -1)}><Icon icon="material-symbols:keyboard-arrow-up-rounded" class="text-xl"></Icon></button>
                 <button type="button" aria-label="下移" disabled={index === items.length - 1} class="btn-plain h-8 w-8 rounded-lg disabled:opacity-30" onclick={() => move(index, 1)}><Icon icon="material-symbols:keyboard-arrow-down-rounded" class="text-xl"></Icon></button>
                 <button type="button" aria-label="删除" class="btn-plain h-8 w-8 rounded-lg" onclick={() => remove(index)}><Icon icon="material-symbols:close-rounded" class="text-xl"></Icon></button>
-            </div>
+            </div>{/if}
         </li>
     {/each}
 </ol>
-{#if items.length < max}<button type="button" class="button mt-3" onclick={append}>{add}</button>{/if}
+{#if !fixed && items.length < max}<button type="button" class="button mt-3" onclick={append}>{add}</button>{/if}

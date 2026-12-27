@@ -1,11 +1,10 @@
 <script lang="ts">
-import I18nKey from "@i18n/i18nKey";
-import { i18n } from "@i18n/translation";
 import Icon from "@iconify/svelte";
 import { publicApi } from "@utils/api-client";
 import { formatDateTime } from "@utils/date-utils";
 import { loadTurnstile } from "@utils/turnstile";
 import { onMount } from "svelte";
+import { language, text } from "@/i18n/client";
 import type { Comment } from "@/types/api";
 
 let { slug, siteKey }: { slug: string; siteKey: string | null } = $props();
@@ -47,6 +46,7 @@ function turnstile(slot: HTMLElement) {
 			widget = api.render(slot, {
 				sitekey: siteKey ?? "",
 				action: "turnstile-spin-v1",
+				language: language === "zh-Hant" ? "zh-TW" : language,
 				theme: document.documentElement.classList.contains("dark")
 					? "dark"
 					: "light",
@@ -64,7 +64,7 @@ function turnstile(slot: HTMLElement) {
 		})
 		.catch(() => {
 			failed = true;
-			notice = "人机验证加载失败，刷新页面后才能发表评论。";
+			notice = text.challengeFailed;
 		});
 	return {
 		destroy() {
@@ -97,7 +97,7 @@ async function submit(event: SubmitEvent) {
 		(thread?.replies ?? comments).push(comment);
 		body = "";
 		replyTo = null;
-		notice = "评论已发表。";
+		notice = text.posted;
 	} catch (error) {
 		failed = true;
 		notice = (error as Error).message;
@@ -112,34 +112,32 @@ async function submit(event: SubmitEvent) {
 
 {#snippet entry(comment: Comment, thread: Comment)}
     <div class="flex items-baseline gap-3">
-        <span class="font-bold text-75">{comment.status === "deleted" ? "已删除" : comment.nickname}</span>
-        <time class="text-sm text-30" datetime={comment.createdAt}>{formatDateTime(comment.createdAt)}</time>
+        <span class="font-bold text-75">{comment.status === "deleted" ? text.deleted : comment.nickname}</span>
+        <time class="text-sm text-50" datetime={comment.createdAt}>{formatDateTime(comment.createdAt)}</time>
         {#if siteKey && comment.status === "visible"}
-            <button type="button" class="ml-auto link text-sm text-[var(--primary)] font-medium" onclick={() => reply(thread)}>回复</button>
+            <button type="button" class="ml-auto link text-sm" onclick={() => reply(thread)}>{text.reply}</button>
         {/if}
     </div>
-    <p class="mt-1 text-75 whitespace-pre-wrap break-words">{comment.status === "deleted" ? "这条评论已被删除。" : comment.body}</p>
+    <p class="mt-1 text-75 whitespace-pre-wrap break-words">{comment.status === "deleted" ? text.commentDeleted : comment.body}</p>
 {/snippet}
 
-<section class="card-base px-6 md:px-9 py-6 mb-4" aria-label={i18n(I18nKey.comments)}>
-    <h2 class="title-mark mb-4">
-        {i18n(I18nKey.comments)}
-    </h2>
+<section aria-labelledby="comments-title">
+    <h2 class="title-mark !text-2xl mb-4" id="comments-title">{text.comments}</h2>
 
     <div aria-live="polite">
         {#if status === "loading"}
-            <p class="text-50">读取中…</p>
+            <p class="text-50">{text.loading}</p>
         {:else if status === "error"}
-            <p class="text-50">评论读取失败，刷新页面再试一次。</p>
+            <p class="text-50">{text.commentsFailed}</p>
         {:else if comments.length === 0}
-            <p class="text-50">{siteKey ? "还没有评论，来写第一条。" : "还没有评论。"}</p>
+            <p class="text-50">{text.noComments}</p>
         {/if}
         <ol>
             {#each comments as comment (comment.id)}
-                <li class="py-4 border-b border-dashed border-[var(--line-divider)]">
+                <li class="py-4 border-b border-[var(--line)]">
                     {@render entry(comment, comment)}
                     {#if comment.replies.length > 0}
-                        <ol class="mt-3 pl-5 border-l-2 border-[var(--btn-regular-bg)] flex flex-col gap-3">
+                        <ol class="mt-3 pl-5 border-l-2 border-[var(--line)] flex flex-col gap-3">
                             {#each comment.replies as child (child.id)}
                                 <li>{@render entry(child, comment)}</li>
                             {/each}
@@ -149,7 +147,7 @@ async function submit(event: SubmitEvent) {
             {/each}
         </ol>
         {#if cursor}
-            <button type="button" class="button mt-4" onclick={load}>更多评论</button>
+            <button type="button" class="button mt-4" onclick={load}>{text.moreComments}</button>
         {/if}
     </div>
 
@@ -157,26 +155,26 @@ async function submit(event: SubmitEvent) {
         <form class="mt-6 flex flex-col gap-3" onsubmit={submit}>
             {#if replyTo}
                 <div class="flex items-center gap-2 text-sm text-50">
-                    <Icon icon="material-symbols:reply-rounded" class="text-lg"></Icon>回复 {replyTo.nickname}
-                    <button type="button" class="link text-[var(--primary)] font-medium" onclick={() => { replyTo = null; }}>取消</button>
+                    <Icon icon="material-symbols:reply-rounded" class="text-lg"></Icon>{text.replyTo(replyTo.nickname)}
+                    <button type="button" class="link" onclick={() => { replyTo = null; }}>{text.cancel}</button>
                 </div>
             {/if}
-            <label class="text-sm text-50">昵称
+            <label class="text-sm text-50">{text.nickname}
                 <input class="field" bind:value={nickname} maxlength="24" required autocomplete="nickname">
             </label>
-            <label class="text-sm text-50">内容
+            <label class="text-sm text-50">{text.comment}
                 <textarea class="field" bind:this={textarea} bind:value={body} rows="4" maxlength="2000" required></textarea>
             </label>
-            <p class="text-sm text-50">评论会公开显示，只保存昵称和内容，请不要写私人信息。</p>
+            <p class="text-sm text-50">{text.commentNotice}</p>
             <div use:turnstile></div>
             <div class="flex items-center gap-4">
-                <button type="submit" disabled={!ready} class="button">
-                    {sending ? "发表中…" : "发表评论"}
+                <button type="submit" disabled={!ready} class="button-solid">
+                    {sending ? text.posting : text.post}
                 </button>
-                <p role="status" class="text-sm {failed ? 'text-red-600 dark:text-red-400' : 'text-50'}">{notice}</p>
+                <p role="status" class="text-sm {failed ? 'text-[var(--danger)]' : 'text-50'}">{notice}</p>
             </div>
         </form>
     {:else}
-        <p class="mt-4 text-sm text-50">评论功能暂时关闭。</p>
+        <p class="mt-4 text-sm text-50">{text.commentsClosed}</p>
     {/if}
 </section>

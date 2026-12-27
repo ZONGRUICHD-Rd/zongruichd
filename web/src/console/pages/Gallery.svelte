@@ -55,7 +55,7 @@ function save(event: SubmitEvent) {
 		else if (file) await adminApi.uploadToGallery(file, body, keepSize);
 		open = false;
 		await load(status);
-		notice.say(editing ? "已保存。" : "已上传为草稿，发布后才会公开。");
+		notice.say(editing ? "已保存。" : "已上传，发布后公开。");
 	});
 }
 
@@ -69,8 +69,8 @@ async function act(task: () => Promise<unknown>, done: string) {
 }
 
 function remove(image: AdminGalleryImage) {
-	if (!confirm("从图库删除这张图片？原图还会留在媒体库里。")) return;
-	act(() => adminApi.deleteGalleryImage(image.id), "已删除。");
+	if (!confirm("把这张图片移出图库？原图还在媒体库里。")) return;
+	act(() => adminApi.deleteGalleryImage(image.id), "已移出图库。");
 }
 
 function move(index: number, by: number) {
@@ -91,15 +91,15 @@ function move(index: number, by: number) {
         <li class="card-base">
             <img src={image.url} alt={image.alt} loading="lazy" class="w-full aspect-video object-cover">
             <div class="p-4 flex flex-col gap-2">
-                <div class="flex items-center gap-2"><span class="font-bold text-90 truncate mr-auto">{image.title || "无标题"}</span><StatusPill status={image.status} /></div>
+                <div class="flex items-center gap-2"><span class="font-bold text-90 truncate mr-auto">{image.title || "没写标题"}</span><StatusPill status={image.status} /></div>
                 <div class="flex flex-wrap items-center gap-3 text-sm">
-                    <button type="button" class="link text-[var(--primary)]" onclick={() => edit(image)}>编辑</button>
+                    <button type="button" class="link" onclick={() => edit(image)}>编辑</button>
                     {#if image.status === "published"}
-                        <button type="button" class="link text-[var(--primary)]" onclick={() => act(() => adminApi.moveGalleryImage(image.id, "archive"), "已归档。")}>归档</button>
+                        <button type="button" class="link" onclick={() => act(() => adminApi.moveGalleryImage(image.id, "archive"), "已归档。")}>归档</button>
                     {:else}
-                        <button type="button" class="link text-[var(--primary)]" onclick={() => act(() => adminApi.moveGalleryImage(image.id, "publish"), "已发布。")}>发布</button>
+                        <button type="button" class="link" onclick={() => act(() => adminApi.moveGalleryImage(image.id, "publish"), "已发布。")}>发布</button>
                     {/if}
-                    <button type="button" class="link text-[var(--primary)]" onclick={() => remove(image)}>删除</button>
+                    <button type="button" class="link" onclick={() => remove(image)}>删除</button>
                     {#if !status}
                         <span class="ml-auto flex">
                             <button type="button" aria-label="前移" disabled={index === 0 || notice.busy} class="btn-plain h-8 w-8 rounded-lg disabled:opacity-30" onclick={() => move(index, -1)}><Icon icon="material-symbols:chevron-left-rounded" class="text-xl"></Icon></button>
@@ -111,7 +111,7 @@ function move(index: number, by: number) {
         </li>
     {/each}
 </ul>
-{#if items.length === 0}<div class="card-base px-6 py-4 text-50">{notice.busy ? "读取中…" : "没有图片。"}</div>{/if}
+{#if items.length === 0}<div class="card-base px-6 py-4 text-50">{notice.busy ? "正在加载…" : "暂无图片。"}</div>{/if}
 
 <Dialog title={editing ? "编辑图片" : "上传图片"} bind:open>
     <form class="flex flex-col gap-4" onsubmit={save}>
@@ -123,8 +123,8 @@ function move(index: number, by: number) {
         {/if}
         <label class="text-sm text-50">标题<input class="field" bind:value={input.title} maxlength="200"></label>
         <label class="text-sm text-50">说明<textarea class="field" bind:value={input.caption} maxlength="2000" rows="3"></textarea></label>
-        <label class="text-sm text-50">图片里有什么（读屏软件会读出来）<input class="field" bind:value={input.alt} maxlength="300" required></label>
-        <span role="alert" class="text-red-600 dark:text-red-400">{formNotice.text}</span>
+        <label class="text-sm text-50">画面描述，供读屏软件朗读<input class="field" bind:value={input.alt} maxlength="300" required></label>
+        <span role="alert" class="text-[var(--danger)]">{formNotice.text}</span>
         <button type="submit" class="button-solid self-end" disabled={formNotice.busy}>{formNotice.busy ? "保存中…" : "保存"}</button>
     </form>
 </Dialog>

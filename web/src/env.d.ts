@@ -2,7 +2,9 @@
 
 declare namespace App {
 	interface Locals {
-		tags: import("./types/api").Tag[];
+		hasGallery: boolean;
+		language: import("./i18n").Language;
+		text: import("./i18n").Text;
 		site: import("./types/api").SiteInfo;
 	}
 }

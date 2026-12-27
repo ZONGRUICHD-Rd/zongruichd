@@ -91,13 +91,8 @@ onMount(() => {
 		if (session) session.authenticated = false;
 	};
 	addEventListener("zr:signed-out", signedOut);
-	// swup would replace a page that is not its own.
-	window.swup?.destroy?.();
-	const stopSwup = () => window.swup?.destroy?.();
-	document.addEventListener("swup:enable", stopSwup);
 	return () => {
 		removeEventListener("zr:signed-out", signedOut);
-		document.removeEventListener("swup:enable", stopSwup);
 	};
 });
 
@@ -111,7 +106,7 @@ function follow(event: MouseEvent) {
 }
 
 async function signOut() {
-	if (router.unsaved && !confirm("还有没保存的修改，确定退出吗？")) return;
+	if (router.unsaved && !confirm("有未保存的修改，仍要退出登录？")) return;
 	await authApi.logout().catch(() => {});
 	router.unsaved = false;
 	location.assign("/console/");
@@ -129,31 +124,31 @@ async function signOut() {
     {:else if parts[0] === "media"}<Media />
     {:else if parts[0] === "site"}<SiteSettings />
     {:else if parts[0] === "security"}<Security user={session?.user ?? null} onchange={refresh} />
-    {:else}<div class="card-base px-6 py-5 text-75">没有这个后台页面。</div>
+    {:else}<div class="card-base px-6 py-5 text-75">后台没有这个页面。</div>
     {/if}
 {/snippet}
 
 <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_static_element_interactions -->
-<div data-no-swup onclick={follow}>
+<div onclick={follow}>
     {#if parts[0] === "setup"}
         <Setup />
     {:else}
         {#if started}
-            <div hidden={!signedIn} class="max-w-[var(--page-width)] mx-auto md:p-4 grid lg:grid-cols-[15rem_minmax(0,1fr)] gap-4 items-start">
+            <div hidden={!signedIn} class="max-w-[80rem] mx-auto md:p-4 grid lg:grid-cols-[15rem_minmax(0,1fr)] gap-4 items-start">
                 <aside class="card-base p-3 lg:sticky lg:top-4">
                     <div class="flex items-center justify-between pl-3 mb-2">
-                        <span class="font-bold text-[var(--primary)]">后台</span>
+                        <span class="title-mark">后台</span>
                         <LightDarkSwitch />
                     </div>
                     <nav class="flex flex-wrap lg:flex-col gap-1">
                         {#each links as link (link.path)}
                             <a href={link.path} aria-current={isCurrent(link.path) ? "page" : undefined}
-                               class="btn-plain !justify-start h-10 px-3 gap-3 rounded-lg font-medium aria-[current]:bg-[var(--btn-plain-bg-hover)] aria-[current]:text-[var(--primary)]">
+                               class="btn-plain !justify-start h-10 px-3 gap-3 rounded-lg font-medium aria-[current]:bg-[var(--bg-sunk)] aria-[current]:text-[var(--ink)]">
                                 <Icon icon={link.icon} class="text-xl"></Icon>{link.name}
                             </a>
                         {/each}
                     </nav>
-                    <div class="flex flex-wrap lg:flex-col gap-1 mt-2 pt-2 border-t border-dashed border-[var(--line-divider)]">
+                    <div class="flex flex-wrap lg:flex-col gap-1 mt-2 pt-2 border-t border-[var(--line)]">
                         <a href="/" target="_blank" class="btn-plain !justify-start h-10 px-3 gap-3 rounded-lg font-medium">
                             <Icon icon="material-symbols:open-in-new-rounded" class="text-xl"></Icon>查看网站
                         </a>

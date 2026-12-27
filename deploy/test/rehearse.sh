@@ -27,7 +27,7 @@ check_site() {
   expect 200 /archive/
   expect 200 /projects/
   expect 200 /gallery/
-  expect 200 /about/
+  expect 308 /about/ "location: /"
   expect 200 /console/ 'cache-control: no-store'
   expect 200 /theme.js
   expect 200 /api/v1/site
@@ -41,6 +41,32 @@ check_site() {
   expect 200 "$(site http://127.0.0.1:18080/ | grep -oE '/_astro/[^"]+\.css' | head -n1)" immutable
   HOST=www.zongrui.org expect 301 /about/ 'location: https://zongrui.org/about/'
   HOST=media.zongrui.org expect 404 /media/none.webp
+}
+
+# language WANTED [CURL-ARGUMENT...]: asks twice, for the second answer may
+# come from the cache.
+language() {
+  local wanted="$1" page
+  shift
+  for _ in 1 2; do
+    page="$(site "$@" http://127.0.0.1:18080/)"
+    grep -q "<html lang=\"$wanted\"" <<<"$page" || fail "expected a page in $wanted for: $*"
+  done
+  echo "ok $wanted $*"
+}
+
+check_languages() {
+  language zh-CN
+  language zh-CN -H 'Accept-Language: zh-CN,zh;q=0.9,en;q=0.8'
+  language zh-Hant -H 'Accept-Language: zh-TW,zh;q=0.9,en-US;q=0.8'
+  language zh-Hant -H 'Accept-Language: zh-Hant-HK, en;q=0.5'
+  language zh-CN -H 'Accept-Language: zh-Hans-HK'
+  language en -H 'Accept-Language: en-US,en;q=0.9,zh-CN;q=0.8'
+  language zh-Hant -H 'Accept-Language: ja, zh-HK;q=0.9, en;q=0.8'
+  language en -H 'Accept-Language: fr-FR,fr;q=0.9'
+  language en -H 'Accept-Language: zh-CN' -H 'Cookie: a=b; zr_lang=en'
+  language zh-Hant -H 'Accept-Language: en' -H 'Cookie: zr_lang=zh-Hant'
+  language en -H 'Accept-Language: en' -H 'Cookie: zr_lang=nonsense'
 }
 
 push() { runuser -u zongrui -- git -C "$WORK/clone" push --force "$REPO" "$1" 2>&1 | tee "$WORK/push.log"; }
@@ -60,6 +86,9 @@ pid /run/nginx.pid;
 events {}
 http {
     include /etc/nginx/mime.types;
+    # BaoTa caches every site.
+    proxy_cache_path /var/cache/nginx-test keys_zone=cache_one:1m;
+    proxy_cache cache_one;
     include /www/server/panel/vhost/nginx/*.conf;
 }
 CONF
@@ -77,6 +106,7 @@ step "release"
 push "HEAD:refs/heads/main"
 grep -q 'done:' "$WORK/push.log" || fail "the release did not finish"
 check_site
+check_languages
 systemctl is-active zongrui.service zongrui-web.service
 ! journalctl -u zongrui.service -u zongrui-web.service --no-pager | grep ERROR || fail "errors in the log"
 zongrui-admin create-admin tester | grep -o 'https://zongrui.org/console/setup/' || fail "no setup link"

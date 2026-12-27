@@ -47,7 +47,7 @@ impl Comment {
             "id": self.id,
             "parentId": self.parent_id,
             "nickname": if deleted { "已删除" } else { &self.nickname },
-            "body": if deleted { "此评论已删除。" } else { &self.body },
+            "body": if deleted { "这条评论已删除。" } else { &self.body },
             "status": self.status,
             "createdAt": self.created_at,
             "replies": replies,

@@ -1,7 +1,5 @@
 import node from "@astrojs/node";
 import svelte from "@astrojs/svelte";
-import swup from "@swup/astro";
-import icon from "astro-icon";
 import { defineConfig, passthroughImageService } from "astro/config";
 import { apiProxy } from "./src/plugins/api-proxy.ts";
 import { bundledIcons } from "./src/plugins/vite-icons.ts";
@@ -21,24 +19,7 @@ export default defineConfig({
 	compressHTML: true,
 	// Images come ready-made from the API.
 	image: { service: passthroughImageService() },
-	integrations: [
-		swup({
-			theme: false,
-			animationClass: "transition-swup-", // see https://swup.js.org/options/#animationselector
-			// the default value `transition-` cause transition delay
-			// when the Tailwind class `transition-all` is used
-			containers: ["main", "#toc"],
-			smoothScrolling: true,
-			cache: true,
-			preload: true,
-			accessibility: true,
-			updateHead: true,
-			updateBodyClass: false,
-			globalInstance: true,
-		}),
-		icon(),
-		svelte(),
-	],
+	integrations: [svelte()],
 	vite: {
 		plugins: [bundledIcons(), apiProxy(api)],
 		build: {

@@ -1,32 +1,17 @@
 ---
-import SectionTitle from "@components/misc/SectionTitle.astro";
-import PostCard from "@components/PostCard.astro";
-import MainGridLayout from "@layouts/MainGridLayout.astro";
+import ProjectRow from "@components/ProjectRow.astro";
+import Page from "@layouts/Page.astro";
 import { getProjects } from "@utils/api-server";
-import { url } from "@utils/url-utils";
 
-const section = Astro.locals.site.content.sections.works;
-const projects = await getProjects();
+const { language, site, text } = Astro.locals;
+const section = site.content.sections.works;
+const projects = await getProjects(language);
 ---
-<MainGridLayout title={section.label} description={section.intro}>
-    <div class="card-base px-6 md:px-9 py-5 mb-4"><SectionTitle section={section} /></div>
-    <div class="transition flex flex-col rounded-[var(--radius-large)] bg-[var(--card-bg)] py-1 md:py-0 md:bg-transparent md:gap-4 mb-4">
-        {projects.map((project, index) => (
-            <PostCard
-                    title={project.title}
-                    url={url(`/projects/${project.slug}/`)}
-                    image={project.coverUrl}
-                    description={project.summary}
-                    class="onload-animation"
-                    style={`animation-delay: calc(var(--content-delay) + ${index * 50}ms);`}
-            >
-                <div slot="meta" class="flex flex-wrap gap-2 mb-4 text-sm">
-                    {project.stateLabel && <span class="btn-regular h-7 px-3 rounded-lg font-medium pointer-events-none">{project.stateLabel}</span>}
-                    {project.kicker && <span class="h-7 flex items-center text-50 font-medium">{project.kicker}</span>}
-                </div>
-                <div slot="footer">{project.stack.map((item) => item.name).join(" / ")}</div>
-            </PostCard>
-        ))}
-        {projects.length === 0 && <div class="card-base px-9 py-6 text-75">还没有作品。</div>}
-    </div>
-</MainGridLayout>
+<Page title={section.label} description={section.intro}>
+    <header class="page-head">
+        <h1 class="serif">{section.label}</h1>
+        {section.intro && <p>{section.intro}</p>}
+    </header>
+    <ul class="projects">{projects.map((project) => <ProjectRow project={project} level="h2" />)}</ul>
+    {projects.length === 0 && <p class="empty">{text.noWorks}</p>}
+</Page>

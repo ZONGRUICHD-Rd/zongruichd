@@ -1,0 +1,96 @@
+/* What the public pages, the comments and the console share. */
+@tailwind components;
+
+html {
+    background: var(--bg);
+    color: var(--ink);
+    font-family: var(--sans);
+    line-height: 1.65;
+    -webkit-text-size-adjust: 100%;
+}
+
+[lang] { font-family: var(--sans) }
+
+::selection {
+    background: var(--clay);
+    color: var(--slate);
+}
+
+:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 3px;
+}
+
+::placeholder {
+    color: var(--ink-muted);
+    opacity: 1;
+}
+
+[hidden] {
+    display: none !important;
+}
+
+@layer components {
+    .card-base {
+        @apply rounded-2xl overflow-hidden;
+        background: var(--bg-raised);
+        border: 1px solid var(--line);
+    }
+    .title-mark {
+        @apply text-xl font-normal;
+        font-family: var(--serif);
+        color: var(--ink);
+    }
+
+    .text-90 { color: var(--ink) }
+    .text-75 { color: var(--ink-soft) }
+    .text-50 { color: var(--ink-muted) }
+
+    .link {
+        @apply underline underline-offset-4 cursor-pointer;
+        text-decoration-color: var(--clay);
+        &:hover { text-decoration-thickness: 2px }
+    }
+
+    .btn-plain {
+        @apply flex items-center justify-center transition-colors;
+        color: var(--ink-soft);
+        &:hover { background: var(--bg-sunk); color: var(--ink) }
+    }
+
+    .button, .button-solid {
+        @apply inline-flex items-center justify-center h-10 px-4 gap-2 rounded-lg font-medium whitespace-nowrap cursor-pointer;
+        transition: background-color 0.15s, border-color 0.15s, color 0.15s, scale 0.15s ease-out;
+        border: 1px solid var(--line-strong);
+        color: var(--ink);
+        &:hover { background: var(--bg-sunk) }
+        &:active { scale: 0.97 }
+        &:disabled { @apply opacity-50 pointer-events-none }
+    }
+    .button-solid {
+        background: var(--ink);
+        border-color: var(--ink);
+        color: var(--bg);
+        &:hover { background: var(--ink-soft); border-color: var(--ink-soft) }
+    }
+
+    .field {
+        @apply block w-full mt-1 px-3 py-2 rounded-lg text-base outline-0 transition-colors;
+        background: var(--bg);
+        border: 1px solid var(--line);
+        color: var(--ink);
+        &:hover { border-color: var(--line-strong) }
+        &:focus { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent) }
+    }
+
+    .icon-button {
+        @apply btn-plain h-10 w-10 rounded-lg text-xl shrink-0 cursor-pointer;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+        animation: none !important;
+        transition: none !important;
+    }
+}

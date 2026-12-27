@@ -1,20 +1,49 @@
 ---
 import { url } from "../utils/url-utils";
 
-const currentYear = new Date().getFullYear();
-const { name, footerNote } = Astro.locals.site.content;
+const { site, text } = Astro.locals;
+const { contacts, epitaph, footerNote, name, sections } = site.content;
 ---
-
-<div class="transition border-t border-black/10 dark:border-white/15 my-10 border-dashed mx-32"></div>
-<div class="transition border-dashed border-[oklch(85%_0.01_var(--hue))] dark:border-white/15 rounded-2xl mb-12 flex flex-col items-center justify-center px-6">
-    <div class="transition text-50 text-sm text-center">
-        {footerNote && <>{footerNote}<br></>}
-        <visit-count hidden><span data-count></span> 位访客<br></visit-count>
-        &copy; <span id="copyright-year">{currentYear}</span> {name}. All Rights Reserved. /
-        <a class="transition link text-[var(--primary)] font-medium" target="_blank" href={url('rss.xml')}>RSS</a> /
-        <a class="transition link text-[var(--primary)] font-medium" target="_blank" href={url('sitemap.xml')}>Sitemap</a><br>
-        Powered by
-        <a class="transition link text-[var(--primary)] font-medium" target="_blank" href="https://astro.build">Astro</a> &
-        <a class="transition link text-[var(--primary)] font-medium" target="_blank" href="https://github.com/saicaca/fuwari">Fuwari</a>
+<footer class="footer">
+    <div class="wrap">
+        {contacts.length > 0 &&
+            <section id="contact" aria-labelledby="contact-title">
+                <h2 class="serif" id="contact-title">{sections.contact.label}</h2>
+                {sections.contact.intro && <p class="intro">{sections.contact.intro}</p>}
+                <ul class="contacts">
+                    {contacts.map((contact) => (
+                        <li>
+                            <span class="kind">{contact.label}</span>
+                            {contact.href
+                                ? <a class="value" href={contact.href} target="_blank" rel="me noopener">{contact.value || contact.label}</a>
+                                : <><span class="value">{contact.value}</span><button type="button" data-copy={contact.value} aria-label={text.copyOf(contact.label)}>{text.copy}</button></>}
+                        </li>
+                    ))}
+                </ul>
+            </section>
+        }
+        <div class="footer-end">
+            <p>{epitaph || name}</p>
+            <ul>
+                <li><visit-count hidden>{text.visitors[0]}<span data-count></span>{text.visitors[1]}</visit-count></li>
+                {footerNote && <li>{footerNote}</li>}
+                <li><a href={url("/rss.xml")}>RSS</a></li>
+                <li>&copy; {new Date().getFullYear()} {name}</li>
+            </ul>
+        </div>
     </div>
-</div>
+</footer>
+
+<script>
+import { text } from "../i18n/client";
+
+for (const button of document.querySelectorAll<HTMLElement>("[data-copy]")) {
+	button.addEventListener("click", async () => {
+		await navigator.clipboard.writeText(button.dataset.copy ?? "");
+		button.textContent = text.copied;
+		setTimeout(() => {
+			button.textContent = text.copy;
+		}, 2000);
+	});
+}
+</script>

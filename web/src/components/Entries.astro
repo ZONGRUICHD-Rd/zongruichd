@@ -1,0 +1,20 @@
+---
+import type { ArchiveItem } from "@/types/api";
+import { formatDate } from "../utils/date-utils";
+import { getPostUrlBySlug } from "../utils/url-utils";
+
+interface Props {
+	articles: ArchiveItem[];
+}
+---
+<ol class="entries">
+    {Astro.props.articles.map((article) => (
+        <li>
+            <a href={getPostUrlBySlug(article.slug)}>
+                <time datetime={article.publishedAt}>{formatDate(article.publishedAt)}</time>
+                <span class="name">{article.title}</span>
+                {article.tags.length > 0 && <span class="topics">{article.tags.join(Astro.locals.text.comma)}</span>}
+            </a>
+        </li>
+    ))}
+</ol>

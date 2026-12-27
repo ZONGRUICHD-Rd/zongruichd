@@ -1,7 +1,7 @@
 # zongrui.org
 
-ZongRui 的个人网站。前端是 [Fuwari](https://github.com/saicaca/fuwari) 模板，后端用 Rust 写，
-文章和所有文字都在网页后台里改。自托管在自己的服务器上。
+ZongRui 的个人网站：介绍自己和作品，也放文章和图片。前端用 Astro，后端用 Rust 写，
+所有文字都在网页后台里改。自托管在自己的服务器上。
 
 ## 目录
 
@@ -11,23 +11,25 @@ ZongRui 的个人网站。前端是 [Fuwari](https://github.com/saicaca/fuwari) 
 | `api/` | 后端：Rust（axum + SQLite）。API、登录、定时发布、RSS、sitemap、维护命令 |
 | `deploy/` | 服务器部署：初始化脚本、发布脚本、systemd、nginx、备份 |
 
-`web/` 保留了 Fuwari 原来的外观和组件，在上面加了它没有的功能：网页后台、评论、
-作品、图库、竖排文章、访客统计。文章从 API 读取，不再是 Markdown 文件，所以发布后不用重新构建。
+内容从 API 读取，所以在后台保存后不用重新构建。
 
 ## 页面
 
 | 地址 | 内容 | 在后台哪里改 |
 | --- | --- | --- |
-| `/` | 文章列表 | 文章 |
+| `/` | 自我介绍、作品、其他网站、最近的文章 | 站点设置 |
 | `/posts/<链接名>/` | 文章和评论 | 文章、评论 |
-| `/archive/` | 归档，可按标签筛选 | 自动生成 |
+| `/archive/` | 全部文章，可按标签筛选 | 自动生成 |
 | `/projects/` | 作品 | 作品 |
-| `/gallery/` | 图库 | 图库 |
-| `/about/` | 简介、联系方式、其他网站 | 站点设置 |
+| `/gallery/` | 图库，有图片时导航里才显示 | 图库 |
 | `/console/` | 后台 | |
 | `/rss.xml`、`/sitemap.xml` | 订阅和站点地图 | 自动生成 |
 
-旧地址 `/articles/…` 会跳转到新地址，旧的 RSS 地址继续可用。
+页面有简体中文、繁體中文和 English 三种语言，地址相同。默认跟随设备语言，访客也可以在右上角
+自己选，选择存在 `zr_lang` cookie 里。首页和作品的译文在后台填写，没填的显示简体原文；
+文章保持原文，后台只有简体。
+
+旧地址 `/articles/…` 和 `/about/` 会跳转到新地址，旧的 RSS 地址继续可用。
 
 ## 运行方式
 
@@ -146,4 +148,4 @@ cd web && pnpm lint && pnpm check && pnpm build
 
 ## 许可
 
-`web/` 基于 Fuwari，按 MIT 许可使用，见 [web/LICENSE](web/LICENSE)。文章和图片保留所有权利。
+`web/` 由 [Fuwari](https://github.com/saicaca/fuwari) 改写而来，按 MIT 许可使用，见 [web/LICENSE](web/LICENSE)。文章和图片保留所有权利。

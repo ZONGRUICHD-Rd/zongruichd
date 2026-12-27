@@ -1,4 +1,5 @@
 // Calls the API from the browser: search, comments, statistics and the console.
+import { text } from "@/i18n/client";
 import type {
 	AdminArticle,
 	AdminArticleSummary,
@@ -36,16 +37,21 @@ const messages: Record<string, string> = {
 	revision_conflict: "这篇文章已在别处改过",
 	"session expired": "登录已过期，请重新登录",
 	"administrator login required": "请先登录",
-	"comment rate limit exceeded": "评论太频繁，过几分钟再试",
-	"request body is too large": "内容太大了",
-	"slug is already in use": "这个链接已被使用",
-	"media is used as an article cover": "这张图片是某篇文章的封面",
-	"media is used in article content": "这张图片用在文章正文里",
-	"media is used in a project": "这张图片用在某个作品里",
-	"media is used in the public gallery": "这张图片在图库里",
-	"media is used in the site settings": "这张图片用在站点设置里",
-	"media is already in the gallery": "这张图片已在图库里",
-	"DeepSeek translation is not configured": "服务器还没有设置 DeepSeek 密钥",
+	"comment rate limit exceeded": text.tooManyComments,
+	"request body is too large": text.tooLarge,
+	"Turnstile verification failed": text.challengeRejected,
+	"Turnstile verification is temporarily unavailable":
+		text.challengeUnavailable,
+	"cannot reply to a hidden comment": text.replyGone,
+	"replies may target only a top-level comment in this article": text.replyGone,
+	"slug is already in use": "此链接名已被使用",
+	"media is used as an article cover": "图片正用作文章封面，无法删除",
+	"media is used in article content": "图片正用于文章，无法删除",
+	"media is used in a project": "图片正用于作品，无法删除",
+	"media is used in the public gallery": "图片仍在图库中，无法删除",
+	"media is used in the site settings": "图片正用于站点设置，无法删除",
+	"media is already in the gallery": "图库中已有这张图片",
+	"DeepSeek translation is not configured": "服务器尚未设置 DeepSeek 密钥",
 };
 
 function messageFrom(detail: unknown, status: number): string {
@@ -53,14 +59,14 @@ function messageFrom(detail: unknown, status: number): string {
 	if (Array.isArray(detail) && detail.length > 0) {
 		const { loc, msg } = detail[0] as { loc?: string[]; msg?: string };
 		const field = loc?.slice(1).join(".");
-		return field ? `${field}：${msg}` : (msg ?? "格式不正确");
+		return field ? `${field}：${msg}` : (msg ?? "格式有误");
 	}
 	if (detail && typeof detail === "object" && "code" in detail) {
 		const code = String(detail.code);
 		return messages[code] ?? code;
 	}
-	if (status >= 500) return "服务器暂时出错了，请稍后再试";
-	return `请求失败（${status}）`;
+	if (status >= 500) return text.serverError;
+	return text.requestFailed(status);
 }
 
 function csrfToken() {
@@ -91,7 +97,7 @@ async function request<T>(
 			body: isForm || body === undefined ? body : JSON.stringify(body),
 		});
 	} catch {
-		throw new ApiError("网络连接失败", 0);
+		throw new ApiError(text.offline, 0);
 	}
 	if (!response.ok) {
 		if (response.status === 401 && path.startsWith("/admin")) {

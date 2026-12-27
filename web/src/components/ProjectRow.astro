@@ -1,0 +1,24 @@
+---
+import type { Project } from "@/types/api";
+import { url } from "../utils/url-utils";
+import Drawing from "./Drawing.astro";
+
+interface Props {
+	project: Project;
+	level?: "h2" | "h3";
+}
+const { project, level: Heading = "h3" } = Astro.props;
+---
+<li class="project">
+    <div class="project-art" style={`view-transition-name: project-${project.slug}`}>
+        {project.coverUrl
+            ? <img src={project.coverUrl} alt="" loading="lazy" decoding="async">
+            : <Drawing about={`${project.title} ${project.kicker} ${project.summary}`} />}
+    </div>
+    <div>
+        {project.kicker && <p class="kind">{project.kicker}</p>}
+        <Heading class="serif"><a href={url(`/projects/${project.slug}/`)}>{project.title}</a></Heading>
+        <p class="about">{project.summary}</p>
+        {project.stateLabel && <p class="state"><span class="tag">{project.stateLabel}</span></p>}
+    </div>
+</li>

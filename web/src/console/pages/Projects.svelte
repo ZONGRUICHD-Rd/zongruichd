@@ -39,6 +39,6 @@ function move(index: number, by: number) {
             <button type="button" aria-label="下移" disabled={index === items.length - 1 || notice.busy} class="btn-plain h-9 w-9 rounded-lg disabled:opacity-30" onclick={() => move(index, 1)}><Icon icon="material-symbols:keyboard-arrow-down-rounded" class="text-xl"></Icon></button>
         </div>
     {:else}
-        <p class="px-3 py-2 text-50">{notice.busy ? "读取中…" : "还没有作品。"}</p>
+        <p class="px-3 py-2 text-50">{notice.busy ? "正在加载…" : "暂无作品。"}</p>
     {/each}
 </div>

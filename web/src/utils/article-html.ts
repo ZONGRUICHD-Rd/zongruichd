@@ -1,4 +1,4 @@
-// Gives the HTML of an article what Fuwari's Markdown pipeline would have:
+// Gives the HTML of an article what plain rich text lacks:
 // heading anchors, sections for the table of contents and highlighted code.
 import { pluginCollapsibleSections } from "@expressive-code/plugin-collapsible-sections";
 import { pluginLineNumbers } from "@expressive-code/plugin-line-numbers";
@@ -33,22 +33,21 @@ const codeOptions: RehypeExpressiveCodeOptions = {
 		},
 	},
 	styleOverrides: {
-		codeBackground: "var(--codeblock-bg)",
+		codeBackground: "var(--code-bg)",
 		borderRadius: "0.75rem",
 		borderColor: "none",
 		codeFontSize: "0.875rem",
-		codeFontFamily:
-			"'JetBrains Mono Variable', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', 'Courier New', monospace",
+		codeFontFamily: "var(--mono)",
 		codeLineHeight: "1.5rem",
 		frames: {
-			editorBackground: "var(--codeblock-bg)",
-			terminalBackground: "var(--codeblock-bg)",
-			terminalTitlebarBackground: "var(--codeblock-topbar-bg)",
-			editorTabBarBackground: "var(--codeblock-topbar-bg)",
+			editorBackground: "var(--code-bg)",
+			terminalBackground: "var(--code-bg)",
+			terminalTitlebarBackground: "var(--code-bar)",
+			editorTabBarBackground: "var(--code-bar)",
 			editorActiveTabBackground: "none",
-			editorActiveTabIndicatorBottomColor: "var(--primary)",
+			editorActiveTabIndicatorBottomColor: "var(--clay)",
 			editorActiveTabIndicatorTopColor: "none",
-			editorTabBarBorderBottomColor: "var(--codeblock-topbar-bg)",
+			editorTabBarBorderBottomColor: "var(--code-bar)",
 			terminalTitlebarBorderBottomColor: "none",
 		},
 		textMarkers: {
@@ -133,7 +132,10 @@ const processor = unified()
 	.use(collectHeadings)
 	.use(rehypeAutolinkHeadings, {
 		behavior: "append",
-		properties: { className: ["anchor"], ariaLabel: "本节链接" },
+		properties: (node) => ({
+			className: ["anchor"],
+			ariaLabel: `# ${textOf(node)}`,
+		}),
 		content: {
 			type: "element",
 			tagName: "span",

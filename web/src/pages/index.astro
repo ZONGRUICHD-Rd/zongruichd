@@ -1,0 +1,83 @@
+---
+import Drawing from "@components/Drawing.astro";
+import Entries from "@components/Entries.astro";
+import ProjectRow from "@components/ProjectRow.astro";
+import SectionHead from "@components/SectionHead.astro";
+import Page from "@layouts/Page.astro";
+import { getArchive, getGallery, getProjects } from "@utils/api-server";
+import { url } from "@utils/url-utils";
+
+const { hasGallery, language, site, text } = Astro.locals;
+const { avatarUrl, epitaph, heroLines, name, sections, sites } = site.content;
+const [projects, archive, gallery] = await Promise.all([
+	getProjects(language),
+	getArchive(),
+	hasGallery ? getGallery() : [],
+]);
+const lines = heroLines.length > 0 ? heroLines : [epitaph].filter(Boolean);
+
+const jsonLd = {
+	"@context": "https://schema.org",
+	"@type": "Person",
+	name,
+	url: Astro.site,
+	image: new URL(avatarUrl, Astro.site).href,
+	sameAs: site.content.contacts
+		.map((contact) => contact.href)
+		.filter((href) => href.startsWith("https://")),
+};
+---
+<Page>
+    <script is:inline slot="head" type="application/ld+json" set:html={JSON.stringify(jsonLd).replaceAll("<", "\\u003c")}></script>
+    <section class="hero" aria-label={text.introduction}>
+        <div class="hero-who">
+            {avatarUrl && <img src={avatarUrl} alt="" width="56" height="56">}
+            <div>
+                <h1>{name}</h1>
+                {site.bio && <p>{site.bio}</p>}
+            </div>
+        </div>
+        {lines.length > 0 && <p class="hero-lines serif">{lines.map((line, index) => <span style={`--line: ${index}`}>{line}</span>)}</p>}
+        <div class="hero-panel"><Drawing /></div>
+    </section>
+
+    {projects.length > 0 &&
+        <section class="section" aria-labelledby="works">
+            <SectionHead section={sections.works} id="works" more={projects.length > 3 ? { href: url("/projects/"), name: text.allWorks } : undefined} />
+            <ul class="projects">{projects.slice(0, 3).map((project) => <ProjectRow project={project} />)}</ul>
+        </section>
+    }
+
+    {sites.length > 0 &&
+        <section class="section" aria-labelledby="sites">
+            <SectionHead section={sections.sites} id="sites" />
+            <ul class="sites">
+                {sites.map((link) => (
+                    <li>
+                        <a href={link.url} target="_blank" rel="noopener">
+                            {link.imageUrl && <img src={link.imageUrl} alt="" loading="lazy" decoding="async">}
+                            <strong>{link.title}</strong>
+                            {link.description && <span>{link.description}</span>}
+                        </a>
+                    </li>
+                ))}
+            </ul>
+        </section>
+    }
+
+    {gallery.length > 0 &&
+        <section class="section" aria-labelledby="pictures">
+            <SectionHead section={sections.gallery} id="pictures" more={{ href: url("/gallery/"), name: text.allPictures }} />
+            <a href={url("/gallery/")} class="gallery-strip" aria-label={sections.gallery.label}>
+                {gallery.slice(0, 4).map((image) => <img src={image.url} alt={image.alt || image.title} loading="lazy" decoding="async">)}
+            </a>
+        </section>
+    }
+
+    {archive.length > 0 &&
+        <section class="section" aria-labelledby="writing">
+            <SectionHead section={sections.articles} id="writing" more={archive.length > 4 ? { href: url("/archive/"), name: text.allWriting } : undefined} />
+            <Entries articles={archive.slice(0, 4)} />
+        </section>
+    }
+</Page>

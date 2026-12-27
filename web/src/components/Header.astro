@@ -1,0 +1,32 @@
+---
+import { url } from "../utils/url-utils";
+import Island from "./Island.astro";
+
+const { hasGallery, site, text } = Astro.locals;
+const { name, contacts } = site.content;
+
+const links = [
+	{ name: text.works, href: url("/projects/") },
+	{ name: text.writing, href: url("/archive/"), also: url("/posts/") },
+	...(hasGallery ? [{ name: text.pictures, href: url("/gallery/") }] : []),
+	...(contacts.length > 0 ? [{ name: text.contact, href: "#contact" }] : []),
+];
+const { pathname } = Astro.url;
+const isCurrent = (link: { href: string; also?: string }) =>
+	pathname.startsWith(link.href) ||
+	(!!link.also && pathname.startsWith(link.also));
+---
+<a href="#main" class="skip">{text.skip}</a>
+<header class="header">
+    <div class="wrap">
+        <a href={url("/")} class="brand">{name}</a>
+        <nav aria-label={text.sections}>
+            {links.map((link) => <a href={link.href} aria-current={isCurrent(link) ? "page" : undefined}>{link.name}</a>)}
+        </nav>
+        <div class="tools">
+            <Island name="Search" />
+            <Island name="LanguageSwitch" />
+            <Island name="LightDarkSwitch" />
+        </div>
+    </div>
+</header>

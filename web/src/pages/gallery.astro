@@ -1,26 +1,26 @@
 ---
-import SectionTitle from "@components/misc/SectionTitle.astro";
-import MainGridLayout from "@layouts/MainGridLayout.astro";
+import Page from "@layouts/Page.astro";
 import { getGallery } from "@utils/api-server";
 
-const section = Astro.locals.site.content.sections.gallery;
+const { site, text } = Astro.locals;
+const section = site.content.sections.gallery;
 const images = await getGallery();
 ---
-<MainGridLayout title={section.label} description={section.intro}>
-    <div class="card-base px-6 md:px-9 py-5 mb-4"><SectionTitle section={section} /></div>
-    <div id="gallery" class="columns-1 sm:columns-2 xl:columns-3 gap-4 mb-4 px-4 md:px-0">
+<Page title={section.label} description={section.intro}>
+    <header class="page-head">
+        <h1 class="serif">{section.label}</h1>
+        {section.intro && <p>{section.intro}</p>}
+    </header>
+    <div class="gallery">
         {images.map((image) => (
-            <figure class="card-base break-inside-avoid mb-4">
+            <figure>
                 <img src={image.url} alt={image.alt || image.title} width={image.width} height={image.height}
-                     loading="lazy" decoding="async" class="w-full h-auto cursor-zoom-in">
+                     loading="lazy" decoding="async">
                 {(image.title || image.caption) &&
-                    <figcaption class="px-4 py-3">
-                        {image.title && <div class="font-bold text-90">{image.title}</div>}
-                        {image.caption && <div class="text-sm text-50">{image.caption}</div>}
-                    </figcaption>
+                    <figcaption>{image.title}{image.caption && <span>{image.caption}</span>}</figcaption>
                 }
             </figure>
         ))}
     </div>
-    {images.length === 0 && <div class="card-base px-9 py-6 mb-4 text-75">还没有图片。</div>}
-</MainGridLayout>
+    {images.length === 0 && <p class="empty">{text.noPictures}</p>}
+</Page>

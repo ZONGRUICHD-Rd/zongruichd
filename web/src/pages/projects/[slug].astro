@@ -1,59 +1,43 @@
 ---
-import ImageWrapper from "@components/misc/ImageWrapper.astro";
-import Markdown from "@components/misc/Markdown.astro";
-import MainGridLayout from "@layouts/MainGridLayout.astro";
+import Markdown from "@components/Markdown.astro";
+import Page from "@layouts/Page.astro";
 import { getProject } from "@utils/api-server";
 import { processArticle } from "@utils/article-html";
-import { Icon } from "astro-icon/components";
 
-const project = await getProject(Astro.params.slug ?? "");
+const { language, text } = Astro.locals;
+const project = await getProject(Astro.params.slug ?? "", language);
 if (!project) return new Response(null, { status: 404 });
 
 const { html } = await processArticle(
-	`${project.id}:${project.updatedAt}`,
+	`${project.id}:${project.updatedAt}:${language}`,
 	project.contentHtml,
 );
 ---
-<MainGridLayout title={project.title} description={project.summary} image={project.coverUrl}>
-    <div id="post-container" class="card-base px-6 md:px-9 pt-6 pb-6 mb-4">
-        <div class="relative onload-animation">
-            <h1 class="transition w-full block font-bold mb-3 text-3xl md:text-[2.25rem]/[2.75rem] text-90
-                md:before:w-1 before:h-5 before:rounded-md before:bg-[var(--primary)]
-                before:absolute before:top-[0.75rem] before:left-[-1.125rem]">
-                {project.title}
-            </h1>
-        </div>
-        <div class="flex flex-wrap items-center gap-2 mb-5 text-sm onload-animation">
-            {project.stateLabel && <span class="btn-regular h-8 px-3 rounded-lg font-medium pointer-events-none">{project.stateLabel}</span>}
-            {project.kicker && <span class="text-50 font-medium mr-2">{project.kicker}</span>}
-            {project.repositoryUrl &&
-                <a href={project.repositoryUrl} target="_blank" rel="noopener" class="btn-regular h-8 px-3 rounded-lg font-medium gap-2 active:scale-95">
-                    <Icon name="fa6-brands:github" class="text-base"></Icon>源代码
-                </a>
-            }
-        </div>
-        {project.coverUrl && <ImageWrapper id="post-cover" src={project.coverUrl} class="mb-6 rounded-xl onload-animation" />}
-        {project.summary && <p class="text-75 mb-5 onload-animation">{project.summary}</p>}
+<Page title={project.title} description={project.summary} image={project.coverUrl}>
+    <article class="article">
+        <header>
+            <h1 class="serif">{project.title}</h1>
+            <p class="article-meta">
+                {project.kicker && <span>{project.kicker}</span>}
+                {project.stateLabel && <span class="tag">{project.stateLabel}</span>}
+                {project.repositoryUrl && <a href={project.repositoryUrl} target="_blank" rel="noopener" class="link">{text.sourceCode}</a>}
+            </p>
+        </header>
+        {project.coverUrl && <div class="cover" style={`view-transition-name: project-${project.slug}`}><img src={project.coverUrl} alt=""></div>}
         {project.facts.length > 0 &&
-            <dl class="grid grid-cols-2 md:grid-cols-4 gap-3 mb-6 onload-animation">
-                {project.facts.map((fact) => (
-                    <div class="flex flex-col-reverse rounded-xl bg-[var(--btn-regular-bg)] px-4 py-3">
-                        <dt class="text-sm text-50">{fact.label}</dt>
-                        <dd class="font-bold text-xl text-[var(--btn-content)]">{fact.value}</dd>
-                    </div>
-                ))}
+            <dl class="facts">
+                {project.facts.map((fact) => <div><dt>{fact.label}</dt><dd class="serif">{fact.value}</dd></div>)}
             </dl>
         }
-        {html && <Markdown class="mb-6 onload-animation" html={html} />}
+        {html
+            ? <div><Markdown html={html} /></div>
+            : <p>{project.summary}</p>}
         {project.stack.length > 0 &&
-            <dl class="rounded-xl bg-[var(--license-block-bg)] px-6 py-2 onload-animation">
-                {project.stack.map((item) => (
-                    <div class="flex flex-col md:flex-row md:gap-6 py-3 border-b border-dashed border-[var(--line-divider)] last:border-b-0">
-                        <dt class="md:w-40 shrink-0 font-bold text-75">{item.name}</dt>
-                        <dd class="text-50">{item.detail}</dd>
-                    </div>
-                ))}
-            </dl>
+            <section style="margin-top: 3rem" aria-label={text.components}>
+                <dl class="stack">
+                    {project.stack.map((item) => <div><dt>{item.name}</dt><dd>{item.detail}</dd></div>)}
+                </dl>
+            </section>
         }
-    </div>
-</MainGridLayout>
+    </article>
+</Page>

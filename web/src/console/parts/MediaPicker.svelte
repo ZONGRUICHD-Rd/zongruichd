@@ -58,15 +58,15 @@ function upload(event: Event & { currentTarget: HTMLInputElement }) {
             <input type="file" accept={IMAGE_TYPES} class="sr-only" disabled={notice.busy} onchange={upload}>
         </label>
         <label class="flex items-center gap-2"><input type="checkbox" bind:checked={keepSize}> 保留原始尺寸</label>
-        <span role="alert" class="text-red-600 dark:text-red-400">{notice.text}</span>
+        <span role="alert" class="text-[var(--danger)]">{notice.text}</span>
     </div>
     <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
         {#each items as item (item.id)}
-            <button type="button" class="rounded-xl overflow-hidden bg-[var(--btn-regular-bg)] active:scale-95 transition" onclick={() => pick(item.url)}>
+            <button type="button" class="rounded-xl overflow-hidden bg-[var(--bg-sunk)] transition" onclick={() => pick(item.url)}>
                 <img src={item.url} alt={`${item.width} × ${item.height}`} loading="lazy" class="w-full aspect-square object-cover">
             </button>
         {/each}
     </div>
-    {#if items.length === 0 && !notice.busy}<p class="text-50">还没有上传过图片。</p>{/if}
+    {#if items.length === 0 && !notice.busy}<p class="text-50">暂无图片。</p>{/if}
     {#if cursor}<button type="button" class="button mt-4" disabled={notice.busy} onclick={load}>更多</button>{/if}
 </Dialog>

@@ -19,7 +19,7 @@ use crate::services::audit;
 use crate::time::Ts;
 use crate::validate;
 
-const LOGIN_FAILED: &str = "用户名、密码或验证码不正确";
+const LOGIN_FAILED: &str = "用户名、密码或验证码有误";
 const TOO_MANY: &str = "尝试次数过多，请稍后再试";
 const BAD_LINK: &str = "设置链接无效或已过期";
 const TOTP_ISSUER: &str = "zongrui.org";
@@ -237,7 +237,7 @@ pub async fn setup_finish(
         })
     })
     .await?;
-    let (codes, session) = finished.ok_or_else(|| ApiError::bad_request("验证码不正确，请确认手机时间准确"))?;
+    let (codes, session) = finished.ok_or_else(|| ApiError::bad_request("验证码有误，请确认手机时间准确"))?;
     Ok(sign_in(no_store(json!({ "codes": codes })), &session, &state.settings))
 }
 
@@ -273,7 +273,7 @@ pub async fn change_password(
     let db = state.db.clone();
     blocking(move || {
         let mut user = db.with(|db| current_user(db, session.user_id))?;
-        let wrong = || ApiError::bad_request("当前密码或验证码不正确");
+        let wrong = || ApiError::bad_request("当前密码或验证码有误");
         if !security::verify_password(&input.current_password, user.password_hash.as_deref()) {
             return Err(wrong());
         }
@@ -317,7 +317,7 @@ pub async fn new_recovery_codes(
         let password_ok = security::verify_password(&input.password, user.password_hash.as_deref());
         db.write_blocking(|db| {
             if !password_ok || !user.use_totp(db, &input.code)? {
-                return Err(ApiError::bad_request("密码或验证码不正确"));
+                return Err(ApiError::bad_request("密码或验证码有误"));
             }
             let codes = new_codes(db, &mut user)?;
             audit(db, "auth.recovery_codes_regenerated", "admin_user", Some(&user.id.to_string()), json!({}))?;

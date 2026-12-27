@@ -1,16 +1,11 @@
 ---
 import Island from "@components/Island.astro";
-import ImageWrapper from "@components/misc/ImageWrapper.astro";
-import License from "@components/misc/License.astro";
-import Markdown from "@components/misc/Markdown.astro";
-import PostMetadata from "@components/PostMeta.astro";
-import I18nKey from "@i18n/i18nKey";
-import { i18n } from "@i18n/translation";
-import MainGridLayout from "@layouts/MainGridLayout.astro";
+import Markdown from "@components/Markdown.astro";
+import Page from "@layouts/Page.astro";
 import { getArticle } from "@utils/api-server";
 import { processArticle } from "@utils/article-html";
-import { getPostUrlBySlug } from "@utils/url-utils";
-import { Icon } from "astro-icon/components";
+import { formatDate } from "@utils/date-utils";
+import { getPostUrlBySlug, getTagUrl } from "@utils/url-utils";
 
 const { slug = "" } = Astro.params;
 const found = await getArticle(slug);
@@ -26,7 +21,17 @@ const { html, headings } = await processArticle(
 	article.contentHtml,
 );
 const isVertical = article.writingMode === "vertical-rl";
-const { site } = Astro.locals;
+const { site, text } = Astro.locals;
+// An article stays in the language it was written in.
+const written = article.contentLanguage;
+
+const top = Math.min(...headings.map((heading) => heading.depth));
+const contents = isVertical
+	? []
+	: headings.filter((heading) => heading.depth < top + 2);
+const hasContents = contents.length > 2;
+const published = formatDate(article.publishedAt);
+const updated = formatDate(article.updatedAt);
 
 const jsonLd = {
 	"@context": "https://schema.org",
@@ -47,100 +52,76 @@ const jsonLd = {
 		: undefined,
 };
 ---
-<MainGridLayout title={article.title} description={article.summary} image={article.coverUrl} lang={article.contentLanguage} setOGTypeArticle={true} headings={isVertical ? [] : headings}>
+<Page title={article.title} description={article.summary} image={article.coverUrl} written={written} setOGTypeArticle={true}>
     <script is:inline slot="head" type="application/ld+json" set:html={JSON.stringify(jsonLd).replaceAll("<", "\\u003c")}></script>
-    <div class="flex w-full rounded-[var(--radius-large)] overflow-hidden relative mb-4">
-        <div id="post-container" class:list={["card-base z-10 px-6 md:px-9 pt-6 pb-4 relative w-full ",
-            {}
-        ]}>
-            <!-- word count and reading time -->
-            <div class="flex flex-row text-black/30 dark:text-white/30 gap-5 mb-3 transition onload-animation">
-                <div class="flex flex-row items-center">
-                    <div class="transition h-6 w-6 rounded-md bg-black/5 dark:bg-white/10 text-black/50 dark:text-white/50 flex items-center justify-center mr-2">
-                        <Icon name="material-symbols:notes-rounded"></Icon>
-                    </div>
-                    <div class="text-sm">{article.wordCount} {i18n(I18nKey.wordsCount)}</div>
-                </div>
-                <div class="flex flex-row items-center">
-                    <div class="transition h-6 w-6 rounded-md bg-black/5 dark:bg-white/10 text-black/50 dark:text-white/50 flex items-center justify-center mr-2">
-                        <Icon name="material-symbols:schedule-outline-rounded"></Icon>
-                    </div>
-                    <div class="text-sm">
-                        {article.readingMinutes} {i18n(I18nKey.minutesCount)}
-                    </div>
-                </div>
-                <visit-count hidden data-article={article.slug}>
-                    <div class="flex flex-row items-center">
-                        <div class="transition h-6 w-6 rounded-md bg-black/5 dark:bg-white/10 text-black/50 dark:text-white/50 flex items-center justify-center mr-2">
-                            <Icon name="material-symbols:visibility-outline-rounded"></Icon>
-                        </div>
-                        <div class="text-sm"><span data-count></span> 位读者</div>
-                    </div>
-                </visit-count>
-            </div>
-
-            <!-- title -->
-            <div class="relative onload-animation">
-                <h1
-                    class="transition w-full block font-bold mb-3
-                    text-3xl md:text-[2.25rem]/[2.75rem]
-                    text-black/90 dark:text-white/90
-                    md:before:w-1 before:h-5 before:rounded-md before:bg-[var(--primary)]
-                    before:absolute before:top-[0.75rem] before:left-[-1.125rem]
-                ">
-                    {article.title}
-                </h1>
-            </div>
-
-            <!-- metadata -->
-            <div class="onload-animation">
-                <PostMetadata
-                        class="mb-5"
-                        published={article.publishedAt}
-                        updated={article.updatedAt}
-                        tags={article.tags}
-                        pinned={article.isPinned}
-                ></PostMetadata>
-                {!article.coverUrl && <div class="border-[var(--line-divider)] border-dashed border-b-[1px] mb-5"></div>}
-            </div>
-
-            <!-- always show cover as long as it has one -->
-
-            {article.coverUrl &&
-                <ImageWrapper id="post-cover" src={article.coverUrl} class="mb-8 rounded-xl banner-container onload-animation"/>
-            }
-
-
-            <div class:list={["mb-6", { "vertical-text": isVertical }]}>
-                <Markdown class="markdown-content onload-animation" html={html} />
-            </div>
-
-            <License title={article.title} pubDate={article.publishedAt} class="mb-6 rounded-xl license-container onload-animation"></License>
-
+    <article class:list={["article", { "has-toc": hasContents }]}>
+        <header class:list={{ full: isVertical }}>
+            <h1 class="serif" lang={written}>{article.title}</h1>
+            <p class="article-meta">
+                {article.isPinned && <span class="tag tag--clay">{text.pinned}</span>}
+                <time datetime={article.publishedAt}>{published}</time>
+                {updated !== published && <span>{text.revised(updated)}</span>}
+                {article.wordCount > 0 && <span>{text.length(article.wordCount, article.readingMinutes)}</span>}
+                <visit-count hidden data-article={article.slug}>{text.readers[0]}<span data-count></span>{text.readers[1]}</visit-count>
+            </p>
+        </header>
+        {hasContents &&
+            <details class="toc" open>
+                <summary>{text.contents}</summary>
+                <ol lang={written}>
+                    {contents.map((heading) => <li class:list={{ sub: heading.depth > top }}><a href={`#${heading.slug}`}>{heading.text}</a></li>)}
+                </ol>
+            </details>
+        }
+        {article.coverUrl && <div class="cover"><img src={article.coverUrl} alt=""></div>}
+        <div class:list={["article-body", { "vertical-text full": isVertical }]} lang={written}>
+            <Markdown html={html} />
         </div>
-    </div>
+        {article.tags.length > 0 &&
+            <ul class="tags" style="margin-top: 3rem" aria-label={text.tags}>
+                {article.tags.map((tag) => <li><a href={getTagUrl(tag)} class="tag">{tag}</a></li>)}
+            </ul>
+        }
+        {(newer || older) &&
+            <nav class="neighbours" aria-label={text.otherWriting}>
+                {older && <a href={getPostUrlBySlug(older.slug)}><span>{text.previous}</span><strong>{older.title}</strong></a>}
+                {newer && <a href={getPostUrlBySlug(newer.slug)}><span>{text.next}</span><strong>{newer.title}</strong></a>}
+            </nav>
+        }
+        <div class="comments"><Island name="Comments" props={{ slug: article.slug, siteKey: site.turnstileSiteKey }} /></div>
+    </article>
+</Page>
 
-    <div class="flex flex-col md:flex-row justify-between mb-4 gap-4 overflow-hidden w-full">
-        <a href={newer ? getPostUrlBySlug(newer.slug) : undefined}
-           class:list={["w-full font-bold overflow-hidden active:scale-95", {"pointer-events-none": !newer}]}>
-            {newer && <div class="btn-card rounded-2xl w-full h-[3.75rem] max-w-full px-4 flex items-center !justify-start gap-4" >
-                <Icon name="material-symbols:chevron-left-rounded" class="text-[2rem] text-[var(--primary)]" />
-                <div class="overflow-hidden transition overflow-ellipsis whitespace-nowrap max-w-[calc(100%_-_3rem)] text-black/75 dark:text-white/75">
-                    {newer.title}
-                </div>
-            </div>}
-        </a>
+<script>
+// The contents mark the heading that was last scrolled past.
+const links = [
+	...document.querySelectorAll<HTMLAnchorElement>(".toc a[href^='#']"),
+];
+const marks = links.flatMap((link) => {
+	const id = decodeURIComponent(link.hash.slice(1));
+	const heading = document.getElementById(id);
+	return heading ? [{ link, heading }] : [];
+});
 
-        <a href={older ? getPostUrlBySlug(older.slug) : undefined}
-           class:list={["w-full font-bold overflow-hidden active:scale-95", {"pointer-events-none": !older}]}>
-            {older && <div class="btn-card rounded-2xl w-full h-[3.75rem] max-w-full px-4 flex items-center !justify-end gap-4">
-                <div class="overflow-hidden transition overflow-ellipsis whitespace-nowrap max-w-[calc(100%_-_3rem)] text-black/75 dark:text-white/75">
-                    {older.title}
-                </div>
-                <Icon name="material-symbols:chevron-right-rounded" class="text-[2rem] text-[var(--primary)]" />
-            </div>}
-        </a>
-    </div>
+function mark() {
+	const line = innerHeight / 4;
+	const current = marks.findLast(
+		({ heading }) => heading.getBoundingClientRect().top < line,
+	);
+	for (const { link } of marks) {
+		if (link === current?.link) link.setAttribute("aria-current", "true");
+		else link.removeAttribute("aria-current");
+	}
+}
 
-    <Island name="Comments" props={{ slug: article.slug, siteKey: site.turnstileSiteKey }} />
-</MainGridLayout>
+if (marks.length > 0) {
+	let frame = 0;
+	const later = () => {
+		cancelAnimationFrame(frame);
+		frame = requestAnimationFrame(mark);
+	};
+	addEventListener("scroll", later, { passive: true });
+	addEventListener("resize", later);
+	mark();
+}
+</script>

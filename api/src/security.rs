@@ -89,11 +89,11 @@ pub fn password_problem(password: &str) -> Option<String> {
     let length = password.chars().count();
     let distinct: std::collections::HashSet<char> = password.chars().collect();
     if length < MIN_PASSWORD {
-        Some(format!("密码至少需要 {MIN_PASSWORD} 个字符"))
+        Some(format!("密码至少要 {MIN_PASSWORD} 个字符"))
     } else if length > MAX_PASSWORD {
-        Some("密码太长".into())
+        Some("密码太长了".into())
     } else if distinct.len() < 5 {
-        Some("密码重复字符太多".into())
+        Some("密码里重复的字符太多".into())
     } else {
         None
     }

@@ -8,9 +8,10 @@ use rusqlite::{Connection, OpenFlags, OptionalExtension, Transaction, Transactio
 
 use crate::error::{ApiError, ApiResult};
 
+/// The tables at version 1; the steps in `migrate` bring them up to date.
 const SCHEMA: &str = include_str!("schema.sql");
 /// Stored in SQLite's `user_version`. Add a step to `migrate` when it grows.
-const SCHEMA_VERSION: i64 = 1;
+const SCHEMA_VERSION: i64 = 2;
 /// The last Alembic revision of the Python backend; its tables are the same
 /// as `schema.sql`, plus a `galgames` table this version neither reads nor
 /// touches.
@@ -114,8 +115,23 @@ fn migrate(connection: &mut Connection) -> Result<(), String> {
     if version > SCHEMA_VERSION {
         return Err(format!("the database is at schema {version}, newer than this program ({SCHEMA_VERSION})"));
     }
-    if has_table(&transaction, "articles").map_err(text)? {
-        let previous: Option<String> = if has_table(&transaction, "alembic_version").map_err(text)? {
+    if version == 0 {
+        create(&transaction)?;
+    }
+    if version < 2 {
+        transaction
+            .execute_batch("ALTER TABLE projects ADD COLUMN translations_json TEXT NOT NULL DEFAULT '{}'")
+            .map_err(text)?;
+    }
+    transaction.pragma_update(None, "user_version", SCHEMA_VERSION).map_err(text)?;
+    transaction.commit().map_err(text)
+}
+
+/// Version 1: a new database, or the one the Python backend left behind.
+fn create(transaction: &Transaction) -> Result<(), String> {
+    let text = |error: rusqlite::Error| error.to_string();
+    if has_table(transaction, "articles").map_err(text)? {
+        let previous: Option<String> = if has_table(transaction, "alembic_version").map_err(text)? {
             transaction
                 .query_row("SELECT version_num FROM alembic_version", [], |row| row.get(0))
                 .optional()
@@ -131,8 +147,7 @@ fn migrate(connection: &mut Connection) -> Result<(), String> {
     } else {
         transaction.execute_batch(SCHEMA).map_err(text)?;
     }
-    transaction.pragma_update(None, "user_version", SCHEMA_VERSION).map_err(text)?;
-    transaction.commit().map_err(text)
+    Ok(())
 }
 
 /// Writes a consistent copy of a live database and checks it.

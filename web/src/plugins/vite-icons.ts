@@ -9,7 +9,7 @@ type Plugin = Extract<
 	{ name: string }
 >;
 
-const SETS = ["material-symbols", "fa6-brands", "fa6-regular", "fa6-solid"];
+const SETS = ["material-symbols"];
 const USED = new RegExp(`["'](${SETS.join("|")}):([a-z0-9-]+)["']`, "g");
 
 /**

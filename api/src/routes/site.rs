@@ -11,14 +11,13 @@ use serde_json::{Value, json};
 use crate::AppState;
 use crate::config::Settings;
 use crate::error::{ApiError, ApiResult};
-use crate::extract::{Admin, AdminWrite, Body, Validate};
+use crate::extract::{Admin, AdminWrite, Body, Params, Validate};
+use crate::language::{InLanguage, Language, Translations, prefer, take};
 use crate::routes::no_store;
 use crate::services;
 use crate::time::Ts;
 use crate::validate;
 
-const DEFAULT_BIO: &str =
-    "平时主要写 Rust，做 RoboMaster 控制，也会管 Linux 服务器和交换机。缺什么工具，就自己补一个。";
 const DEFAULT_THEME_COLOR: &str = "#d98aa4";
 
 #[derive(Serialize, Deserialize, Clone, Default)]
@@ -27,11 +26,20 @@ pub struct Heading {
     pub title: String,
     pub label: String,
     pub intro: String,
+    #[serde(skip_serializing_if = "Translations::is_empty")]
+    pub translations: Translations<HeadingText>,
+}
+
+#[derive(Serialize, Deserialize, Clone, Default)]
+#[serde(default, deny_unknown_fields)]
+pub struct HeadingText {
+    pub label: String,
+    pub intro: String,
 }
 
 impl Heading {
     fn new(title: &str, label: &str) -> Self {
-        Self { title: title.into(), label: label.into(), intro: String::new() }
+        Self { title: title.into(), label: label.into(), ..Self::default() }
     }
 }
 
@@ -48,15 +56,21 @@ pub struct Sections {
     pub contact: Heading,
 }
 
+impl Sections {
+    fn all(&mut self) -> [&mut Heading; 6] {
+        [&mut self.news, &mut self.works, &mut self.gallery, &mut self.articles, &mut self.sites, &mut self.contact]
+    }
+}
+
 impl Default for Sections {
     fn default() -> Self {
         Self {
             news: Heading::new("News", "最近更新"),
-            works: Heading::new("Works", "技术作品"),
+            works: Heading::new("Works", "作品"),
             gallery: Heading::new("Gallery", "图片"),
             articles: Heading::new("Articles", "文章"),
-            sites: Heading::new("Sites", "我的其他网站"),
-            contact: Heading::new("Contact", "联系方式"),
+            sites: Heading::new("Sites", "其他网站"),
+            contact: Heading::new("Contact", "联系"),
         }
     }
 }
@@ -67,6 +81,14 @@ pub struct Contact {
     pub label: String,
     pub value: String,
     pub href: String,
+    #[serde(skip_serializing_if = "Translations::is_empty")]
+    pub translations: Translations<ContactText>,
+}
+
+#[derive(Serialize, Deserialize, Clone, Default)]
+#[serde(default, deny_unknown_fields)]
+pub struct ContactText {
+    pub label: String,
 }
 
 #[derive(Serialize, Deserialize, Clone, Default)]
@@ -76,6 +98,15 @@ pub struct SiteLink {
     pub description: String,
     pub url: String,
     pub image_url: String,
+    #[serde(skip_serializing_if = "Translations::is_empty")]
+    pub translations: Translations<SiteLinkText>,
+}
+
+#[derive(Serialize, Deserialize, Clone, Default)]
+#[serde(default, deny_unknown_fields)]
+pub struct SiteLinkText {
+    pub title: String,
+    pub description: String,
 }
 
 #[derive(Serialize, Deserialize, Clone)]
@@ -91,13 +122,46 @@ pub struct Content {
     pub contacts: Vec<Contact>,
     pub sites: Vec<SiteLink>,
     pub footer_note: String,
+    #[serde(skip_serializing_if = "Translations::is_empty")]
+    pub translations: Translations<ContentText>,
+}
+
+#[derive(Serialize, Deserialize, Clone, Default)]
+#[serde(default, deny_unknown_fields, rename_all = "camelCase")]
+pub struct ContentText {
+    pub bio: String,
+    pub epitaph: String,
+    pub hero_lines: Vec<String>,
+    pub seo_title: String,
+    pub seo_description: String,
+    pub footer_note: String,
+}
+
+fn hero_lines(lines: &mut Vec<String>) -> ApiResult<()> {
+    validate::at_most("heroLines", lines.len(), 8)?;
+    for line in lines.iter_mut() {
+        validate::line("heroLines", line, 0, 80)?;
+    }
+    lines.retain(|line| !line.is_empty());
+    Ok(())
+}
+
+impl ContentText {
+    fn validate(&mut self) -> ApiResult<()> {
+        validate::paragraph("bio", &mut self.bio, 0, 320)?;
+        validate::line("epitaph", &mut self.epitaph, 0, 120)?;
+        hero_lines(&mut self.hero_lines)?;
+        validate::line("seoTitle", &mut self.seo_title, 0, 80)?;
+        validate::line("seoDescription", &mut self.seo_description, 0, 300)?;
+        validate::line("footerNote", &mut self.footer_note, 0, 200)
+    }
 }
 
 impl Default for Content {
     fn default() -> Self {
         Self {
             name: "ZongRui".into(),
-            epitaph: "Programming in Ciallo～(∠・ω< )⌒★".into(),
+            epitaph: "Ciallo～(∠・ω< )⌒★".into(),
             avatar_url: "/avatar.jpg".into(),
             hero_lines: Vec::new(),
             seo_title: "ZongRui".into(),
@@ -106,6 +170,7 @@ impl Default for Content {
             contacts: Vec::new(),
             sites: Vec::new(),
             footer_note: String::new(),
+            translations: Translations::new(),
         }
     }
 }
@@ -121,29 +186,27 @@ impl Content {
         if self.avatar_url.is_empty() {
             self.avatar_url = "/avatar.jpg".into();
         }
-        validate::at_most("heroLines", self.hero_lines.len(), 8)?;
-        for line in &mut self.hero_lines {
-            validate::line("heroLines", line, 0, 40)?;
+        hero_lines(&mut self.hero_lines)?;
+        for text in self.translations.values_mut() {
+            text.validate()?;
         }
-        self.hero_lines.retain(|line| !line.is_empty());
-        let sections = &mut self.sections;
-        for heading in [
-            &mut sections.news,
-            &mut sections.works,
-            &mut sections.gallery,
-            &mut sections.articles,
-            &mut sections.sites,
-            &mut sections.contact,
-        ] {
+        for heading in self.sections.all() {
             validate::line("sections", &mut heading.title, 0, 40)?;
             validate::line("sections", &mut heading.label, 0, 40)?;
             validate::paragraph("sections", &mut heading.intro, 0, 300)?;
+            for text in heading.translations.values_mut() {
+                validate::line("sections", &mut text.label, 0, 40)?;
+                validate::paragraph("sections", &mut text.intro, 0, 300)?;
+            }
         }
         validate::at_most("contacts", self.contacts.len(), 12)?;
         for contact in &mut self.contacts {
             validate::line("contacts", &mut contact.label, 1, 40)?;
             validate::line("contacts", &mut contact.value, 0, 120)?;
             validate::link("contacts", &mut contact.href, 0, 300)?;
+            for text in contact.translations.values_mut() {
+                validate::line("contacts", &mut text.label, 0, 40)?;
+            }
         }
         validate::at_most("sites", self.sites.len(), 12)?;
         for site in &mut self.sites {
@@ -151,6 +214,10 @@ impl Content {
             validate::line("sites", &mut site.description, 0, 200)?;
             validate::link("sites", &mut site.url, 1, 300)?;
             validate::image("sites", &mut site.image_url, 500, media_base)?;
+            for text in site.translations.values_mut() {
+                validate::line("sites", &mut text.title, 0, 80)?;
+                validate::line("sites", &mut text.description, 0, 300)?;
+            }
         }
         Ok(())
     }
@@ -164,6 +231,34 @@ pub struct Site {
 }
 
 impl Site {
+    /// The words a reader of one language sees.
+    fn localise(&mut self, language: Language) {
+        let content = &mut self.content;
+        let text = take(&mut content.translations, language);
+        prefer(&mut self.bio, text.bio);
+        prefer(&mut content.epitaph, text.epitaph);
+        prefer(&mut content.seo_title, text.seo_title);
+        prefer(&mut content.seo_description, text.seo_description);
+        prefer(&mut content.footer_note, text.footer_note);
+        if !text.hero_lines.is_empty() {
+            content.hero_lines = text.hero_lines;
+        }
+        for heading in content.sections.all() {
+            let text = take(&mut heading.translations, language);
+            prefer(&mut heading.label, text.label);
+            prefer(&mut heading.intro, text.intro);
+        }
+        for contact in &mut content.contacts {
+            let text = take(&mut contact.translations, language);
+            prefer(&mut contact.label, text.label);
+        }
+        for site in &mut content.sites {
+            let text = take(&mut site.translations, language);
+            prefer(&mut site.title, text.title);
+            prefer(&mut site.description, text.description);
+        }
+    }
+
     fn json(&self) -> Value {
         json!({
             "bio": self.bio,
@@ -191,7 +286,7 @@ pub fn load(db: &Connection) -> ApiResult<Site> {
         })
         .optional()?;
     Ok(stored.unwrap_or_else(|| Site {
-        bio: DEFAULT_BIO.into(),
+        bio: String::new(),
         theme_color: DEFAULT_THEME_COLOR.into(),
         content: Content::default(),
         updated_at: Ts::now(),
@@ -202,8 +297,9 @@ fn turnstile_site_key(settings: &Settings) -> Option<&str> {
     Some(settings.turnstile_site_key.as_str()).filter(|key| !key.is_empty())
 }
 
-pub async fn show(State(state): State<AppState>) -> ApiResult<Json<Value>> {
-    let site = state.db.read(load).await?;
+pub async fn show(State(state): State<AppState>, Params(query): Params<InLanguage>) -> ApiResult<Json<Value>> {
+    let mut site = state.db.read(load).await?;
+    site.localise(query.language);
     Ok(Json(json!({ "site": site.json(), "turnstileSiteKey": turnstile_site_key(&state.settings) })))
 }
 
@@ -222,7 +318,7 @@ pub struct Update {
 
 impl Validate for Update {
     fn validate(&mut self) -> ApiResult<()> {
-        validate::paragraph("bio", &mut self.bio, 1, 320)?;
+        validate::paragraph("bio", &mut self.bio, 0, 320)?;
         self.theme_color = self.theme_color.trim().to_lowercase();
         let digits = self.theme_color.strip_prefix('#').unwrap_or_default();
         if digits.len() != 6 || !digits.bytes().all(|byte| byte.is_ascii_hexdigit()) {

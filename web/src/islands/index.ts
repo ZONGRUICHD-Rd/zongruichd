@@ -6,12 +6,11 @@ import { type Component, mount, unmount } from "svelte";
 for (const icons of iconSets) addCollection(icons);
 
 // Astro's own `client:*` islands put inline scripts into the page, which the
-// Content-Security-Policy forbids. A custom element does the same job, also for
-// the parts of the page that swup replaces.
+// Content-Security-Policy forbids. A custom element does the same job.
 const components = {
 	Search: () => import("@components/Search.svelte"),
+	LanguageSwitch: () => import("@components/LanguageSwitch.svelte"),
 	LightDarkSwitch: () => import("@components/LightDarkSwitch.svelte"),
-	DisplaySettings: () => import("@components/widget/DisplaySettings.svelte"),
 	Comments: () => import("@components/Comments.svelte"),
 	Console: () => import("../console/Console.svelte"),
 };

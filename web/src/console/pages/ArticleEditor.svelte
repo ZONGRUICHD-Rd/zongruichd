@@ -130,7 +130,7 @@ function changed() {
 		try {
 			localStorage.setItem(draftKey(), JSON.stringify(draft));
 		} catch {
-			notice.fail("浏览器存不了本机草稿，请手动保存。");
+			notice.fail("此浏览器无法保存草稿，请手动保存。");
 		}
 	}, LOCAL_DELAY);
 	planAutosave();
@@ -155,7 +155,7 @@ async function saveNow(reason: "manual" | "autosave"): Promise<boolean> {
 	if (saved && changes === savedChanges) return true;
 	const body: ArticleInput = { ...fields(), reason };
 	if (!body.title || !body.slug) {
-		if (reason === "manual") notice.fail("标题和链接名都要填。");
+		if (reason === "manual") notice.fail("请先填写标题和链接名。");
 		return false;
 	}
 	const at = changes;
@@ -193,7 +193,7 @@ async function saveNow(reason: "manual" | "autosave"): Promise<boolean> {
 		if (status === 409 && message.includes("改过")) {
 			saveState = "conflict";
 			notice.fail(
-				"服务器上有更新的版本，可能在别的标签页改过。这里的内容已存为本机草稿，刷新页面后可以选择恢复。",
+				"这篇文章在别处存过更新的版本。你刚写的内容已存在这台设备上，刷新页面后可以选择恢复。",
 			);
 		} else {
 			saveState = status === 0 ? "offline" : "changed";
@@ -264,7 +264,7 @@ const move = (action: "publish" | "unpublish" | "archive", done: string) =>
 	);
 
 const schedule = () =>
-	act("已设定发布时间。", (article) =>
+	act("到时间会自动发布。", (article) =>
 		adminApi.scheduleArticle(
 			article.id,
 			article.revision,
@@ -273,34 +273,33 @@ const schedule = () =>
 	);
 
 async function restore(stored: number) {
-	if (!confirm(`恢复到第 ${stored} 版？现在的内容会留在修订历史里。`)) return;
+	if (!confirm(`换回第 ${stored} 版？现在的内容会留在旧版本里。`)) return;
 	revisionsOpen = false;
-	await act(`已恢复到第 ${stored} 版。`, (article) =>
+	await act(`已换回第 ${stored} 版。`, (article) =>
 		adminApi.restoreRevision(article.id, stored, article.revision),
 	);
 }
 
 function translate() {
-	const question =
-		"用 DeepSeek 把标题、摘要和正文转成繁体？编辑区的内容会被替换。";
+	const question = "把标题、摘要和正文转成繁体？编辑区里的简体会被替换。";
 	if (!confirm(question)) return;
 	notice.run(async () => {
 		const at = changes;
 		const { title, summary, contentJson } = fields();
 		const result = await adminApi.translate({ title, summary, contentJson });
 		if (changes !== at) {
-			throw new Error("转换期间内容又改过，没有替换。请重新转换。");
+			throw new Error("转换期间内容有改动，未作替换。请重新转换。");
 		}
 		fill({ ...fields(), ...result, contentLanguage: "zh-Hant" });
 		changed();
-		return "已转成繁体，检查一下再发布。";
+		return "已转为繁体，发布前请核对。";
 	});
 }
 
 const stateText = $derived(
 	{
 		clean: saved ? "已保存" : "",
-		changed: saved ? "有修改" : "只存在这台设备上",
+		changed: saved ? "有未保存的修改" : "只存在这台设备上",
 		saving: "保存中…",
 		conflict: "版本冲突",
 		offline: "离线",
@@ -310,13 +309,13 @@ const stateText = $derived(
 
 <PageHead title={id ? "编辑文章" : "写文章"} {notice}>
     <span class="text-sm text-50" role="status">{stateText}</span>
-    {#if revisions.length > 0}<button type="button" class="button" onclick={() => { revisionsOpen = true; }}>修订历史</button>{/if}
+    {#if revisions.length > 0}<button type="button" class="button" onclick={() => { revisionsOpen = true; }}>旧版本</button>{/if}
     <button type="button" class="button-solid" disabled={!ready || saveState === "saving"} onclick={() => save("manual")}>保存</button>
 </PageHead>
 
 {#if found}
     <div class="card-base px-6 py-3 flex flex-wrap items-center gap-3 text-75">
-        这台设备上有 {formatDateTime(found.savedAt)} 的草稿，比服务器上的新。
+        这台设备上有一份更新的草稿，{formatDateTime(found.savedAt)} 存的。
         <button type="button" class="button" onclick={restoreDraft}>恢复</button>
         <button type="button" class="link text-50" onclick={dropDraft}>丢弃</button>
     </div>
@@ -327,7 +326,7 @@ const stateText = $derived(
     <div class="grid xl:grid-cols-[minmax(0,1fr)_17rem] gap-4 items-start">
         <section class="card-base !overflow-visible px-6 md:px-9 py-6" oninput={(event) => { if (event.target instanceof HTMLTextAreaElement) changed(); }}>
             <textarea class="w-full bg-transparent outline-0 resize-none [field-sizing:content] font-bold text-3xl text-90" rows="1" maxlength="200" placeholder="标题" aria-label="标题" bind:value={form.title}></textarea>
-            <textarea class="w-full mt-2 bg-transparent outline-0 resize-none [field-sizing:content] text-75" rows="1" maxlength="500" placeholder="摘要，显示在列表、搜索结果和分享卡片里" aria-label="摘要" bind:value={form.summary}></textarea>
+            <textarea class="w-full mt-2 bg-transparent outline-0 resize-none [field-sizing:content] text-75" rows="1" maxlength="500" placeholder="一两句摘要，会出现在搜索结果和分享卡片里" aria-label="摘要" bind:value={form.summary}></textarea>
             <RichEditor bind:this={editor} {content} vertical={form.writingMode === "vertical-rl"} onchange={(next) => { content = next; changed(); }} />
         </section>
 
@@ -354,7 +353,7 @@ const stateText = $derived(
                 <h2 class="title-mark">设置</h2>
                 <label class="text-sm text-50">链接名
                     <input class="field" value={form.slug} maxlength="160" placeholder="my-article" oninput={(event) => { form.slug = event.currentTarget.value = toSlug(event.currentTarget.value); }}>
-                    只用小写字母、数字和连字符
+                    会出现在网址里，只用小写字母、数字和连字符
                 </label>
                 <label class="text-sm text-50">标签，用逗号分开
                     <input class="field" bind:value={form.tags}>
@@ -375,17 +374,17 @@ const stateText = $derived(
 
             <section class="card-base p-5 flex flex-col gap-3">
                 <h2 class="title-mark">转成繁体</h2>
-                <p class="text-sm text-50">由服务器调用 DeepSeek 转换标题、摘要、正文和图注。</p>
+                <p class="text-sm text-50">标题、摘要、正文和图注会发给 DeepSeek 转换，代码不变。</p>
                 <button type="button" class="button" disabled={notice.busy || !form.title.trim()} onclick={translate}>转成繁体</button>
             </section>
         </aside>
     </div>
 {/if}
 
-<Dialog title="修订历史" bind:open={revisionsOpen}>
+<Dialog title="旧版本" bind:open={revisionsOpen}>
     <ol>
         {#each revisions as revision (revision.id)}
-            <li class="flex items-center gap-3 py-2 border-b border-dashed border-[var(--line-divider)] last:border-b-0">
+            <li class="flex items-center gap-3 py-2 border-b border-[var(--line)] last:border-b-0">
                 <span class="font-bold">第 {revision.revision} 版</span>
                 <span class="text-sm text-50">{formatDateTime(revision.createdAt)}，{REVISION_REASON[revision.reason] ?? revision.reason}</span>
                 <button type="button" class="button ml-auto" disabled={notice.busy} onclick={() => restore(revision.revision)}>恢复</button>

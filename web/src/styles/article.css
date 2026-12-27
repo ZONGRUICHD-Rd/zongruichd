@@ -1,4 +1,4 @@
-/* What this site's articles have beyond Fuwari's Markdown. The console's editor
+/* What this site's articles have beyond ordinary Markdown. The console's editor
    uses the same rules, so that writing looks like reading. */
 .custom-md {
     figure {
@@ -7,7 +7,8 @@
             @apply mx-auto my-0 rounded-xl;
         }
         figcaption {
-            @apply text-center text-50;
+            @apply text-center;
+            color: var(--ink-muted);
         }
         &[data-width="33"] { width: 33% }
         &[data-width="50"] { width: 50% }
@@ -44,7 +45,8 @@
         blockquote {
             margin: 0 1.6em;
             padding: 1em 0 0;
-            &:before { @apply left-0 -top-1 h-1 w-full }
+            border-left-width: 0;
+            border-top-width: 3px;
         }
         hr { margin: 0 2em; border-width: 0 1px 0 0; height: 100% }
         figure, .expressive-code, pre {

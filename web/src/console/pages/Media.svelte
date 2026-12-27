@@ -36,12 +36,12 @@ function upload(event: Event & { currentTarget: HTMLInputElement }) {
 function copy(url: string) {
 	notice.run(async () => {
 		await navigator.clipboard.writeText(url);
-		return "图片地址已复制。";
+		return "地址已复制。";
 	});
 }
 
 function remove(item: MediaItem) {
-	if (!confirm("删除这张图片？删除后不能恢复。")) return;
+	if (!confirm("删除这张图片？删除后无法恢复。")) return;
 	notice.run(async () => {
 		await adminApi.deleteMedia(item.id);
 		items = items.filter((other) => other.id !== item.id);
@@ -63,12 +63,12 @@ function remove(item: MediaItem) {
             <div class="p-3 text-sm">
                 <p class="text-50">{item.width} × {item.height}，{formatBytes(item.size)}<br>{formatDate(item.createdAt)}</p>
                 <div class="flex gap-3 mt-2">
-                    <button type="button" class="link text-[var(--primary)]" onclick={() => copy(item.url)}>复制地址</button>
-                    <button type="button" class="link text-[var(--primary)]" disabled={notice.busy} onclick={() => remove(item)}>删除</button>
+                    <button type="button" class="link" onclick={() => copy(item.url)}>复制地址</button>
+                    <button type="button" class="link" disabled={notice.busy} onclick={() => remove(item)}>删除</button>
                 </div>
             </div>
         </li>
     {/each}
 </ul>
-{#if items.length === 0}<div class="card-base px-6 py-4 text-50">{notice.busy ? "读取中…" : "还没有图片。"}</div>{/if}
+{#if items.length === 0}<div class="card-base px-6 py-4 text-50">{notice.busy ? "正在加载…" : "暂无图片。"}</div>{/if}
 {#if cursor}<button type="button" class="button self-start" disabled={notice.busy} onclick={load}>更多</button>{/if}
