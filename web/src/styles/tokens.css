@@ -21,6 +21,9 @@
     --accent: #a94f2d;
     --accent-wash: #f6e4db;
     --danger: #a3341f;
+    /* Services: running, and down for a while. */
+    --ok: #6f9a86;
+    --warn: #d9a441;
     --code-bg: #1f1e1b;
     --code-bar: #2c2b28;
 
@@ -60,6 +63,8 @@
     --accent: #eda287;
     --accent-wash: #46322a;
     --danger: #f0937c;
+    --ok: #86b09c;
+    --warn: #dfb15c;
     --code-bg: #171614;
     --code-bar: #2c2b28;
 

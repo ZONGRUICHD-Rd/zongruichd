@@ -22,6 +22,7 @@ ZONGRUICHD 的个人网站：介绍自己和作品，也放文章和图片。前
 | `/archive/` | 全部文章，可按标签筛选 | 自动生成 |
 | `/projects/` | 作品 | 作品 |
 | `/gallery/` | 图库，有图片时导航里才显示 | 图库 |
+| `/status/` | 各项服务的状态、90 天可用率和中断记录 | 服务监控 |
 | `/console/` | 后台 | |
 | `/rss.xml`、`/sitemap.xml` | 订阅和站点地图 | 自动生成 |
 
@@ -57,6 +58,7 @@ ZONGRUICHD 的个人网站：介绍自己和作品，也放文章和图片。前
 systemd：`zongrui.service`（API）、`zongrui-web.service`（页面）、
 `zongrui-backup.timer`（每晚 03:20 备份到 R2）、`zongrui-restore-check.timer`（每月 1 日恢复演练）。
 定时发布由 API 自己完成，每 30 秒检查一次。
+服务监控也由 API 完成，每分钟一次；监控哪些服务只存在数据库里。
 
 ## 发布
 

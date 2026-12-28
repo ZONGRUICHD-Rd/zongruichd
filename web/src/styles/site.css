@@ -348,6 +348,57 @@ a.tag[aria-current] { background: var(--ink); color: var(--bg) }
     .gallery-strip { grid-template-columns: repeat(2, 1fr) }
 }
 
+/* ---------- Status ---------- */
+
+.status-head h1 { display: flex; align-items: baseline; gap: 0.45em }
+.status-head .dot { width: 0.42em; height: 0.42em; translate: 0 -0.12em }
+.status-group { margin-top: clamp(2.5rem, 5vw, 4rem) }
+.status-group h2 { margin-bottom: 1rem; font-size: 1.75rem }
+.service { padding-block: 1.5rem; border-top: 1px solid var(--line) }
+.service:last-child { border-bottom: 1px solid var(--line) }
+.service-line { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem }
+.service h3 { font-size: 1.1875rem }
+.service-state { display: inline-flex; align-items: center; gap: 0.5rem; color: var(--ink-soft) }
+.service-scale { color: var(--ink-muted); font-size: 0.9375rem; font-variant-numeric: tabular-nums }
+.bars { display: flex; gap: clamp(1px, 0.25vw, 3px); height: 2.25rem; margin-block: 0.875rem 0.5rem }
+.bar { flex: 1; border-radius: 2px; background: var(--line) }
+.bar--up { background: var(--ok) }
+.bar--partial { background: var(--warn) }
+.bar--down { background: var(--danger) }
+@media (hover: hover) {
+    .bars:hover .bar:not(:hover) { opacity: 0.5 }
+}
+.bar-tip {
+    position: fixed;
+    z-index: 60;
+    padding: 0.375rem 0.75rem;
+    border-radius: var(--radius);
+    background: var(--ink);
+    color: var(--bg);
+    font-size: 0.875rem;
+    white-space: pre;
+    pointer-events: none;
+    translate: -50% calc(-100% - 0.5rem);
+}
+.outages li {
+    display: grid;
+    grid-template-columns: 11rem 1fr auto;
+    gap: 0.125rem 1.5rem;
+    padding-block: 1.125rem;
+    border-top: 1px solid var(--line);
+}
+.outages li:last-child { border-bottom: 1px solid var(--line) }
+.outages time, .outages .lasted, .outages small { color: var(--ink-muted); font-variant-numeric: tabular-nums }
+.outages small { margin-left: 0.75rem; font-size: 0.9375rem }
+.status-note { margin-top: 2rem; max-width: var(--measure); color: var(--ink-muted); font-size: 0.9375rem }
+.narrow-only { display: none }
+@media (max-width: 640px) {
+    .bar:nth-child(-n + 60), .wide-only { display: none }
+    .narrow-only { display: inline }
+    .bars { gap: 3px }
+    .outages li { grid-template-columns: 1fr }
+}
+
 /* ---------- Footer ---------- */
 
 .footer {

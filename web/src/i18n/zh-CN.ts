@@ -45,6 +45,30 @@ export default {
 	unavailableTitle: "暂时无法访问",
 	unavailable: "网站暂时无法访问，请稍后再来。",
 
+	status: "服务状态",
+	statusSummary: "各项服务的运行状态与中断记录。",
+	statusNote:
+		"灰色表示当天没有记录。检查由服务器自己进行，它整体离线时不会留下记录。",
+	overall: {
+		up: "所有服务运行正常",
+		partial: "部分服务中断",
+		down: "服务中断",
+		unknown: "暂无检查结果",
+	},
+	serviceState: { up: "正常", down: "中断", unknown: "未知" },
+	checkedAt: (time: string) => `最近检查：${time}，每分钟一次`,
+	uptime: (percent: string) => `90 天可用率 ${percent}%`,
+	daysAgo: (days: number) => `${days} 天前`,
+	today: "今天",
+	noRecord: "无记录",
+	noOutage: "无中断",
+	outageOf: (length: string) => `中断约 ${length}`,
+	duration: (hours: number, minutes: number) =>
+		hours ? `${hours} 小时 ${minutes} 分钟` : `${minutes} 分钟`,
+	outages: "中断记录",
+	noOutages: "暂无中断记录。",
+	ongoing: "尚未恢复",
+
 	language: "语言",
 	followDevice: "跟随设备",
 	appearance: (mode: string) => `外观：${mode}`,

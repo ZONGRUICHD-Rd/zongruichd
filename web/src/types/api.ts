@@ -199,6 +199,42 @@ export type ProjectInput = Omit<
 	"id" | "contentHtml" | "updatedAt"
 >;
 
+export type ServiceState = "up" | "down" | "unknown";
+export type ServiceStatus = {
+	name: string;
+	state: ServiceState;
+	/** From 0 to 1; `null` before the first check. */
+	uptime: number | null;
+	/** Only days with checks, the oldest first. */
+	days: { date: string; checks: number; failures: number }[];
+};
+export type Status = {
+	state: ServiceState | "partial";
+	checkedAt: string | null;
+	today: string;
+	groups: { name: string; services: ServiceStatus[] }[];
+	outages: {
+		service: string;
+		group: string;
+		startedAt: string;
+		endedAt: string | null;
+	}[];
+};
+export type MonitorText = { name: string; group: string };
+export type MonitorInput = MonitorText & {
+	kind: "http" | "tcp" | "unit";
+	target: string;
+	expect: string;
+	isPublic: boolean;
+} & WithTranslations<MonitorText>;
+export type AdminMonitor = MonitorInput & {
+	id: string;
+	state: ServiceState;
+	checkedAt: string | null;
+	latencyMs: number | null;
+	error: string;
+};
+
 export type AuthSession = {
 	authenticated: boolean;
 	user: { username: string } | null;

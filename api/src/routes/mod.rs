@@ -6,6 +6,7 @@ mod comments;
 mod feeds;
 mod gallery;
 mod media;
+mod monitors;
 mod projects;
 mod public;
 mod site;
@@ -16,7 +17,7 @@ use axum::extract::{DefaultBodyLimit, Request, State};
 use axum::http::{HeaderName, HeaderValue, Method, StatusCode, header};
 use axum::middleware::{self, Next};
 use axum::response::{IntoResponse, Response};
-use axum::routing::{delete, get, post};
+use axum::routing::{delete, get, post, put};
 use axum::{Json, Router};
 use serde_json::{Value, json};
 
@@ -64,6 +65,7 @@ fn api(state: &AppState) -> Router<AppState> {
         .route("/gallery", get(gallery::list))
         .route("/stats/site", get(stats::site).post(stats::record_site))
         .route("/stats/articles/{slug}", get(stats::article).post(stats::record_article))
+        .route("/status", get(monitors::status))
         .route("/rss.xml", get(feeds::rss))
         .route("/sitemap.xml", get(feeds::sitemap))
         // Signing in
@@ -89,6 +91,9 @@ fn api(state: &AppState) -> Router<AppState> {
         .route("/admin/projects", get(projects::admin_list).post(projects::create))
         .route("/admin/projects/reorder", post(projects::reorder))
         .route("/admin/projects/{id}", get(projects::admin_show).put(projects::update).delete(projects::remove))
+        .route("/admin/monitors", get(monitors::list).post(monitors::create))
+        .route("/admin/monitors/reorder", post(monitors::reorder))
+        .route("/admin/monitors/{id}", put(monitors::update).delete(monitors::remove))
         .route("/admin/media", get(media::list))
         .route("/admin/media/{id}", delete(media::remove))
         .route("/admin/gallery", get(gallery::admin_list).post(gallery::create))

@@ -11,7 +11,7 @@ use crate::error::{ApiError, ApiResult};
 /// The tables at version 1; the steps in `migrate` bring them up to date.
 const SCHEMA: &str = include_str!("schema.sql");
 /// Stored in SQLite's `user_version`. Add a step to `migrate` when it grows.
-const SCHEMA_VERSION: i64 = 2;
+const SCHEMA_VERSION: i64 = 3;
 /// The last Alembic revision of the Python backend; its tables are the same
 /// as `schema.sql`, plus a `galgames` table this version neither reads nor
 /// touches.
@@ -122,6 +122,9 @@ fn migrate(connection: &mut Connection) -> Result<(), String> {
         transaction
             .execute_batch("ALTER TABLE projects ADD COLUMN translations_json TEXT NOT NULL DEFAULT '{}'")
             .map_err(text)?;
+    }
+    if version < 3 {
+        transaction.execute_batch(include_str!("monitors.sql")).map_err(text)?;
     }
     transaction.pragma_update(None, "user_version", SCHEMA_VERSION).map_err(text)?;
     transaction.commit().map_err(text)

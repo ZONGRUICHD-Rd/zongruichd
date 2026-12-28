@@ -27,6 +27,7 @@ const { contacts, epitaph, footerNote, name, sections } = site.content;
             <ul>
                 <li><visit-count hidden>{text.visitors[0]}<span data-count></span>{text.visitors[1]}</visit-count></li>
                 {footerNote && <li>{footerNote}</li>}
+                <li><a href={url("/status/")}>{text.status}</a></li>
                 <li><a href={url("/rss.xml")}>RSS</a></li>
                 <li>&copy; {new Date().getFullYear()} {name}</li>
             </ul>

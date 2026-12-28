@@ -9,6 +9,7 @@ const links = [
 	{ name: text.works, href: url("/projects/") },
 	{ name: text.writing, href: url("/archive/"), also: url("/posts/") },
 	...(hasGallery ? [{ name: text.pictures, href: url("/gallery/") }] : []),
+	{ name: text.status, href: url("/status/") },
 	...(contacts.length > 0 ? [{ name: text.contact, href: "#contact" }] : []),
 ];
 const { pathname } = Astro.url;

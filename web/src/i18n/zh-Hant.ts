@@ -43,6 +43,30 @@ export default {
 	unavailableTitle: "暫時無法造訪",
 	unavailable: "網站暫時無法造訪，請稍後再來。",
 
+	status: "服務狀態",
+	statusSummary: "各項服務的運作狀態與中斷紀錄。",
+	statusNote:
+		"灰色表示當天沒有紀錄。檢查由伺服器自己進行，它整體離線時不會留下紀錄。",
+	overall: {
+		up: "所有服務運作正常",
+		partial: "部分服務中斷",
+		down: "服務中斷",
+		unknown: "暫無檢查結果",
+	},
+	serviceState: { up: "正常", down: "中斷", unknown: "未知" },
+	checkedAt: (time) => `最近檢查：${time}，每分鐘一次`,
+	uptime: (percent) => `90 天可用率 ${percent}%`,
+	daysAgo: (days) => `${days} 天前`,
+	today: "今天",
+	noRecord: "無紀錄",
+	noOutage: "無中斷",
+	outageOf: (length) => `中斷約 ${length}`,
+	duration: (hours, minutes) =>
+		hours ? `${hours} 小時 ${minutes} 分鐘` : `${minutes} 分鐘`,
+	outages: "中斷紀錄",
+	noOutages: "暫無中斷紀錄。",
+	ongoing: "尚未恢復",
+
 	language: "語言",
 	followDevice: "跟隨裝置",
 	appearance: (mode) => `外觀：${mode}`,

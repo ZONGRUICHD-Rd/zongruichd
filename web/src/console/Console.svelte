@@ -11,6 +11,7 @@ import Dashboard from "./pages/Dashboard.svelte";
 import Gallery from "./pages/Gallery.svelte";
 import Login from "./pages/Login.svelte";
 import Media from "./pages/Media.svelte";
+import Monitors from "./pages/Monitors.svelte";
 import ProjectEditor from "./pages/ProjectEditor.svelte";
 import Projects from "./pages/Projects.svelte";
 import Security from "./pages/Security.svelte";
@@ -48,6 +49,11 @@ const links = [
 		name: "媒体库",
 		path: "/console/media/",
 		icon: "material-symbols:folder-open-outline-rounded",
+	},
+	{
+		name: "服务监控",
+		path: "/console/monitors/",
+		icon: "material-symbols:monitor-heart-outline-rounded",
 	},
 	{
 		name: "站点设置",
@@ -122,6 +128,7 @@ async function signOut() {
     {:else if parts[0] === "gallery"}<Gallery />
     {:else if parts[0] === "comments"}<Comments />
     {:else if parts[0] === "media"}<Media />
+    {:else if parts[0] === "monitors"}<Monitors />
     {:else if parts[0] === "site"}<SiteSettings />
     {:else if parts[0] === "security"}<Security user={session?.user ?? null} />
     {:else}<div class="card-base px-6 py-5 text-75">后台没有这个页面。</div>

@@ -13,7 +13,7 @@ use crate::error::{ApiError, ApiResult};
 use crate::security::{AdminUser, issue_setup_token};
 use crate::services::audit;
 use crate::time::Ts;
-use crate::{AppState, backup, routes, scheduler};
+use crate::{AppState, backup, monitor, routes, scheduler};
 
 const USAGE: &str = "\
 zongrui serve                       run the API server
@@ -151,6 +151,7 @@ fn serve(settings: Settings) -> Result<(), String> {
                 tokio::net::TcpListener::bind(&address).await.map_err(|error| format!("{address}: {error}"))?;
             tracing::info!("listening on http://{address}");
             tokio::spawn(scheduler::run_forever(state.db.clone()));
+            tokio::spawn(monitor::run_forever(state.clone()));
             let service = routes::router(state).into_make_service_with_connect_info::<SocketAddr>();
             axum::serve(listener, service)
                 .with_graceful_shutdown(stop_signal())

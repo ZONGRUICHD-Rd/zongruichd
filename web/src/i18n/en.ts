@@ -44,6 +44,30 @@ export default {
 	unavailableTitle: "Temporarily unavailable",
 	unavailable: "This site is temporarily unavailable. Please come back later.",
 
+	status: "Status",
+	statusSummary: "Whether each service is running, and past outages.",
+	statusNote:
+		"Grey days have no record. The server does the checking itself, so nothing is recorded while all of it is offline.",
+	overall: {
+		up: "All services are running",
+		partial: "Some services are down",
+		down: "Services are down",
+		unknown: "No results yet",
+	},
+	serviceState: { up: "Running", down: "Down", unknown: "Unknown" },
+	checkedAt: (time) => `Last checked ${time} (UTC+8), once a minute`,
+	uptime: (percent) => `${percent}% up in 90 days`,
+	daysAgo: (days) => `${days} days ago`,
+	today: "Today",
+	noRecord: "No record",
+	noOutage: "No outage",
+	outageOf: (length) => `Down for about ${length}`,
+	duration: (hours, minutes) =>
+		hours ? `${hours} h ${minutes} min` : `${minutes} min`,
+	outages: "Outages",
+	noOutages: "No outages on record.",
+	ongoing: "Not over yet",
+
 	language: "Language",
 	followDevice: "Match device",
 	appearance: (mode) => `Appearance: ${mode}`,

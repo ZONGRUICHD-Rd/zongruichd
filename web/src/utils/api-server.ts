@@ -10,6 +10,7 @@ import type {
 	Project,
 	Site,
 	SiteInfo,
+	Status,
 	Tag,
 } from "@/types/api";
 
@@ -73,6 +74,10 @@ export async function getProject(slug: string, language: Language) {
 			)
 		)?.data.project ?? null
 	);
+}
+
+export async function getStatus(language: Language) {
+	return (await need<{ status: Status }>(`/status?lang=${language}`)).status;
 }
 
 export async function getGallery() {

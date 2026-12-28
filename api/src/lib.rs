@@ -11,6 +11,7 @@ pub mod error;
 pub mod extract;
 pub mod language;
 pub mod media;
+pub mod monitor;
 pub mod routes;
 pub mod scheduler;
 pub mod security;

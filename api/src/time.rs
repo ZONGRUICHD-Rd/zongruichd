@@ -37,6 +37,11 @@ impl Ts {
         self.0.format("%Y-%m-%d").to_string()
     }
 
+    /// The day it is in China, whose dates the site shows.
+    pub fn local_date(self) -> String {
+        self.plus(Duration::hours(8)).date()
+    }
+
     pub fn database(self) -> String {
         self.0.format("%Y-%m-%d %H:%M:%S%.6f").to_string()
     }

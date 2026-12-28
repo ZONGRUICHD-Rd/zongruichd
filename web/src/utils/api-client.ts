@@ -5,6 +5,7 @@ import type {
 	AdminArticleSummary,
 	AdminComment,
 	AdminGalleryImage,
+	AdminMonitor,
 	AdminProject,
 	AdminSession,
 	ArticleInput,
@@ -16,6 +17,7 @@ import type {
 	GalleryInput,
 	GalleryStatus,
 	MediaItem,
+	MonitorInput,
 	ProjectInput,
 	SetupInfo,
 	Site,
@@ -230,6 +232,19 @@ export const adminApi = {
 		request<void>(`/admin/projects/${id(projectId)}`, "DELETE"),
 	reorderProjects: (orderedIds: string[]): Reply<"items", AdminProject[]> =>
 		request("/admin/projects/reorder", "POST", { orderedIds }),
+
+	monitors: (): Reply<"items", AdminMonitor[]> => request("/admin/monitors"),
+	saveMonitor: (
+		monitorId: string | null,
+		body: MonitorInput,
+	): Reply<"monitor", AdminMonitor> =>
+		monitorId
+			? request(`/admin/monitors/${id(monitorId)}`, "PUT", body)
+			: request("/admin/monitors", "POST", body),
+	deleteMonitor: (monitorId: string) =>
+		request<void>(`/admin/monitors/${id(monitorId)}`, "DELETE"),
+	reorderMonitors: (orderedIds: string[]): Reply<"items", AdminMonitor[]> =>
+		request("/admin/monitors/reorder", "POST", { orderedIds }),
 
 	media: (cursor: Cursor) =>
 		request<CursorPage<MediaItem>>(

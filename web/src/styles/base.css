@@ -88,6 +88,20 @@ html {
     }
 }
 
+/* Beside the name of a service; the word next to it says the same. Outside the
+   layer, because Tailwind does not see names put together from two parts. */
+.dot {
+    display: inline-block;
+    flex-shrink: 0;
+    width: 0.625rem;
+    height: 0.625rem;
+    border-radius: 50%;
+    background: var(--line-strong);
+}
+.dot--up { background: var(--ok) }
+.dot--partial { background: var(--warn) }
+.dot--down { background: var(--danger) }
+
 @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after {
         animation: none !important;
