@@ -12,7 +12,7 @@ use axum::routing::get;
 use axum::{Json, Router};
 use common::Site;
 use serde_json::{Value, json};
-use zongrui::github::{is_login, run_once};
+use zongrui::github::{Problem, is_login, pause, run_once};
 
 #[derive(Clone, Default)]
 struct Fake {
@@ -23,7 +23,12 @@ struct Fake {
 /// Stands in for GitHub.
 async fn github(fake: Fake) -> String {
     let answer = |broken: &Arc<AtomicBool>, value: Value| -> Response {
-        if broken.load(Ordering::SeqCst) { StatusCode::FORBIDDEN.into_response() } else { Json(value).into_response() }
+        if broken.load(Ordering::SeqCst) {
+            let used_up = [("x-ratelimit-remaining", "0"), ("x-ratelimit-reset", "1798467040")];
+            (StatusCode::FORBIDDEN, used_up).into_response()
+        } else {
+            Json(value).into_response()
+        }
     };
     let (stars, repos, forks) = (fake.clone(), fake.clone(), fake);
     let router = Router::new()
@@ -79,6 +84,17 @@ fn names_of_accounts() {
     }
 }
 
+#[test]
+fn waits_for_new_answers() {
+    let used_up = Err(Problem::UsedUp(10_000));
+    assert_eq!(pause(&used_up, 8_872).as_secs(), 1_129);
+    // Clocks that disagree neither hurry it nor stop it.
+    assert_eq!(pause(&used_up, 20_000).as_secs(), 5);
+    assert_eq!(pause(&used_up, 0).as_secs(), 3_700);
+    assert_eq!(pause(&Ok(()), 0).as_secs(), 600);
+    assert_eq!(pause(&Err(Problem::Other("no".into())), 0).as_secs(), 600);
+}
+
 #[tokio::test]
 async fn activity_is_shown_and_kept() {
     let site = Site::new();
@@ -121,7 +137,8 @@ async fn activity_is_shown_and_kept() {
 
     // No answer changes nothing.
     fake.broken.store(true, Ordering::SeqCst);
-    ask().await.unwrap_err();
+    let used_up = ask().await;
+    assert!(matches!(used_up, Err(Problem::UsedUp(1_798_467_040))), "{used_up:?}");
     assert_eq!(shown().await, first);
 
     // Another account never shows what the last one did.

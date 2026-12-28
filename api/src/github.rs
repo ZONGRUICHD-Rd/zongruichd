@@ -13,7 +13,7 @@ use reqwest::{Client, StatusCode, header};
 use rusqlite::{Connection, params};
 use serde::de::DeserializeOwned;
 use serde::{Deserialize, Deserializer, de::Error as _};
-use tokio::time::{Instant, MissedTickBehavior, interval_at};
+use tokio::time::sleep;
 
 use crate::AppState;
 use crate::db::Db;
@@ -24,8 +24,12 @@ use crate::time::Ts;
 pub const API: &str = "https://api.github.com";
 /// GitHub answers 60 requests an hour from one address, which other programs
 /// on the server may share. A round takes two, and one more for a new fork.
+/// When the others have used them up, the next round starts as soon as there
+/// are new ones.
 const EVERY: Duration = Duration::from_secs(600);
 const FIRST: Duration = Duration::from_secs(10);
+/// No quota of GitHub lasts longer than an hour.
+const LONGEST: Duration = Duration::from_secs(3700);
 const TIMEOUT: Duration = Duration::from_secs(15);
 const KEPT: usize = 20;
 
@@ -73,20 +77,42 @@ pub fn is_login(name: &str) -> bool {
     (1..=39).contains(&name.len()) && name.bytes().all(|byte| byte.is_ascii_alphanumeric() || byte == b'-')
 }
 
+#[derive(Debug)]
+pub enum Problem {
+    /// No more answers before this time, in Unix seconds.
+    UsedUp(i64),
+    Other(String),
+}
+
+impl From<ApiError> for Problem {
+    fn from(error: ApiError) -> Self {
+        Problem::Other(error.detail.to_string())
+    }
+}
+
+impl From<reqwest::Error> for Problem {
+    fn from(error: reqwest::Error) -> Self {
+        Problem::Other(error.to_string())
+    }
+}
+
 /// `None` if there is no such thing on GitHub.
-async fn get<T: DeserializeOwned>(http: &Client, url: String) -> ApiResult<Option<T>> {
+async fn get<T: DeserializeOwned>(http: &Client, url: String) -> Result<Option<T>, Problem> {
     let response = http
         .get(url)
         // Without this the stars have no dates.
         .header(header::ACCEPT, "application/vnd.github.star+json")
         .timeout(TIMEOUT)
         .send()
-        .await
-        .map_err(ApiError::internal)?;
+        .await?;
+    let number = |name: &str| response.headers().get(name)?.to_str().ok()?.parse::<i64>().ok();
     match response.status() {
-        StatusCode::OK => Ok(Some(response.json().await.map_err(ApiError::internal)?)),
+        StatusCode::OK => Ok(Some(response.json().await?)),
         StatusCode::NOT_FOUND => Ok(None),
-        status => Err(ApiError::internal(format!("GitHub answered {status}"))),
+        status => match (number("x-ratelimit-remaining"), number("x-ratelimit-reset")) {
+            (Some(0), Some(reset)) => Err(Problem::UsedUp(reset)),
+            _ => Err(Problem::Other(format!("it answered {status}"))),
+        },
     }
 }
 
@@ -123,7 +149,7 @@ fn origins(db: &Connection) -> ApiResult<HashMap<String, String>> {
 }
 
 /// Asks GitHub once. If it does not answer, what is known stays.
-pub async fn run_once(db: &Db, http: &Client, api: &str) -> ApiResult<()> {
+pub async fn run_once(db: &Db, http: &Client, api: &str) -> Result<(), Problem> {
     let login = db.read(site::load).await?.content.github_login;
     if login.is_empty() {
         return Ok(());
@@ -154,16 +180,33 @@ pub async fn run_once(db: &Db, http: &Client, api: &str) -> ApiResult<()> {
         }
         Ok(())
     })
-    .await
+    .await?;
+    Ok(())
+}
+
+/// How long to wait after `outcome`, at `now` in Unix seconds.
+pub fn pause(outcome: &Result<(), Problem>, now: i64) -> Duration {
+    match outcome {
+        // A second more, in case the clocks differ.
+        Err(Problem::UsedUp(reset)) => {
+            Duration::from_secs((reset - now).max(0) as u64 + 1).clamp(Duration::from_secs(5), LONGEST)
+        }
+        _ => EVERY,
+    }
 }
 
 pub async fn run_forever(state: AppState) {
-    let mut timer = interval_at(Instant::now() + FIRST, EVERY);
-    timer.set_missed_tick_behavior(MissedTickBehavior::Delay);
+    sleep(FIRST).await;
     loop {
-        timer.tick().await;
-        if let Err(error) = run_once(&state.db, &state.http, API).await {
-            tracing::warn!("asking GitHub failed: {}", error.detail);
+        let outcome = run_once(&state.db, &state.http, API).await;
+        let wait = pause(&outcome, Ts::now().0.timestamp());
+        match outcome {
+            Ok(()) => {}
+            Err(Problem::UsedUp(_)) => {
+                tracing::info!("GitHub answers no more for now; asking again in {} s", wait.as_secs());
+            }
+            Err(Problem::Other(problem)) => tracing::warn!("asking GitHub failed: {problem}"),
         }
+        sleep(wait).await;
     }
 }
