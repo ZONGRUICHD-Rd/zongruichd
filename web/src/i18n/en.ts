@@ -47,6 +47,8 @@ export default {
 	status: "Status",
 	statusDetails: "Details",
 	statusSummary: "Whether each service is running, and past outages.",
+	statusFromLogs:
+		"Records from before 28 December 2026 were compiled from the server’s logs.",
 	statusNote:
 		"Grey days have no record. The server does the checking itself, so nothing is recorded while all of it is offline.",
 	overall: {

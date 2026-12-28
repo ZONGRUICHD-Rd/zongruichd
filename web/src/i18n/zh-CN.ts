@@ -48,6 +48,7 @@ export default {
 	status: "服务状态",
 	statusDetails: "查看详情",
 	statusSummary: "各项服务的运行状态与中断记录。",
+	statusFromLogs: "2026-12-28 之前的记录根据服务器日志整理。",
 	statusNote:
 		"灰色表示当天没有记录。检查由服务器自己进行，它整体离线时不会留下记录。",
 	overall: {

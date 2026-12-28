@@ -46,6 +46,7 @@ export default {
 	status: "服務狀態",
 	statusDetails: "查看詳情",
 	statusSummary: "各項服務的運作狀態與中斷紀錄。",
+	statusFromLogs: "2026-12-28 之前的記錄根據伺服器日誌整理。",
 	statusNote:
 		"灰色表示當天沒有紀錄。檢查由伺服器自己進行，它整體離線時不會留下紀錄。",
 	overall: {
