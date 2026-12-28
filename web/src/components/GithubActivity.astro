@@ -1,0 +1,26 @@
+---
+import { formatDate } from "@utils/date-utils";
+import type { GithubActivity } from "@/types/api";
+
+interface Props {
+	items: GithubActivity[];
+	login: string;
+}
+const { items, login } = Astro.props;
+const { text } = Astro.locals;
+const own = `${login}/`.toLowerCase();
+/** Their own repositories need no owner in front. */
+const short = (repo: string) =>
+	repo.toLowerCase().startsWith(own) ? repo.slice(own.length) : repo;
+---
+<ol class="entries">
+    {items.map((item) => (
+        <li>
+            <a href={item.url} target="_blank" rel="noopener">
+                <time datetime={item.at}>{formatDate(item.at)}</time>
+                <span class="name">{short(item.repo)}</span>
+                <span class="topics">{text.githubDid[item.kind]}</span>
+            </a>
+        </li>
+    ))}
+</ol>

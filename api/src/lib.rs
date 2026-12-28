@@ -9,6 +9,7 @@ pub mod content;
 pub mod db;
 pub mod error;
 pub mod extract;
+pub mod github;
 pub mod language;
 pub mod media;
 pub mod monitor;

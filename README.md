@@ -59,6 +59,7 @@ systemd：`zongrui.service`（API）、`zongrui-web.service`（页面）、
 `zongrui-backup.timer`（每晚 03:20 备份到 R2）、`zongrui-restore-check.timer`（每月 1 日恢复演练）。
 定时发布由 API 自己完成，每 30 秒检查一次。
 服务监控也由 API 完成，每分钟一次；监控哪些服务只存在数据库里。
+首页的 GitHub 动态每 10 分钟更新一次，用户名在站点设置里填；不用令牌，只读公开信息。
 
 ## 发布
 

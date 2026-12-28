@@ -74,6 +74,13 @@ export default {
 	noOutages: "暫無中斷紀錄。",
 	ongoing: "尚未恢復",
 
+	githubDid: {
+		star: "Star",
+		fork: "Fork",
+		create: "新建儲存庫",
+		push: "更新程式碼",
+	},
+
 	language: "語言",
 	followDevice: "跟隨裝置",
 	appearance: (mode) => `外觀：${mode}`,

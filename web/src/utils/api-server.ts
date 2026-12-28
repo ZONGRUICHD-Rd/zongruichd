@@ -7,6 +7,7 @@ import type {
 	ArticleLink,
 	CursorPage,
 	GalleryImage,
+	GithubActivity,
 	Project,
 	Site,
 	SiteInfo,
@@ -78,6 +79,10 @@ export async function getProject(slug: string, language: Language) {
 
 export async function getStatus(language: Language) {
 	return (await need<{ status: Status }>(`/status?lang=${language}`)).status;
+}
+
+export async function getGithubActivity() {
+	return (await need<{ items: GithubActivity[] }>("/github")).items;
 }
 
 export async function getGallery() {

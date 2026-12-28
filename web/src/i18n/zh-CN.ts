@@ -76,6 +76,13 @@ export default {
 	noOutages: "暂无中断记录。",
 	ongoing: "尚未恢复",
 
+	githubDid: {
+		star: "Star",
+		fork: "Fork",
+		create: "新建仓库",
+		push: "更新代码",
+	},
+
 	language: "语言",
 	followDevice: "跟随设备",
 	appearance: (mode: string) => `外观：${mode}`,

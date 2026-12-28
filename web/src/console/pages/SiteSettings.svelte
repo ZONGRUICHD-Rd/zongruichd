@@ -113,6 +113,7 @@ function save(event: SubmitEvent) {
             <label class="text-sm text-50">签名，显示在页脚<input class="field" bind:value={text.epitaph} placeholder={hint(site.content.epitaph)} maxlength="120"></label>
             <label class="text-sm text-50">简介，显示在首页名字下面，可以留空<textarea class="field" bind:value={about.bio} placeholder={hint(site.bio)} maxlength="320" rows="4"></textarea></label>
             <label class="text-sm text-50">首页的大字，每行一句，最多 8 行<textarea class="field" bind:value={lines[language]} placeholder={hint(lines["zh-CN"])} rows="4"></textarea></label>
+            {#if original}<label class="text-sm text-50">GitHub 用户名，首页显示它的公开动态，可以留空<input class="field" bind:value={site.content.githubLogin} maxlength="39" autocapitalize="off" spellcheck="false"></label>{/if}
             {#if original}<ImageField onchange={changed} label="头像" bind:value={site.content.avatarUrl} />{/if}
         </section>
         <section class="card-base px-6 py-5 grid md:grid-cols-2 gap-4">

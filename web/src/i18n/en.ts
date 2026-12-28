@@ -76,6 +76,13 @@ export default {
 	noOutages: "No outages on record.",
 	ongoing: "Not over yet",
 
+	githubDid: {
+		star: "Starred",
+		fork: "Forked",
+		create: "Created",
+		push: "Pushed",
+	},
+
 	language: "Language",
 	followDevice: "Match device",
 	appearance: (mode) => `Appearance: ${mode}`,

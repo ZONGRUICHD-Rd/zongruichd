@@ -5,11 +5,12 @@ mod auth;
 mod comments;
 mod feeds;
 mod gallery;
+mod github;
 mod media;
 mod monitors;
 mod projects;
 mod public;
-mod site;
+pub(crate) mod site;
 mod stats;
 
 use axum::body::Body;
@@ -66,6 +67,7 @@ fn api(state: &AppState) -> Router<AppState> {
         .route("/stats/site", get(stats::site).post(stats::record_site))
         .route("/stats/articles/{slug}", get(stats::article).post(stats::record_article))
         .route("/status", get(monitors::status))
+        .route("/github", get(github::list))
         .route("/rss.xml", get(feeds::rss))
         .route("/sitemap.xml", get(feeds::sitemap))
         // Signing in

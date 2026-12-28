@@ -162,6 +162,8 @@ export type SiteContent = SiteText & {
 	sections: Record<SectionKey, SectionHeading>;
 	contacts: ContactItem[];
 	sites: SiteLink[];
+	/** Empty: the home page shows nothing of GitHub. */
+	githubLogin: string;
 } & WithTranslations<SiteTranslation>;
 export type Site = {
 	bio: string;
@@ -207,6 +209,13 @@ export type ServiceStatus = {
 	uptime: number | null;
 	/** Only days with checks, the oldest first. */
 	days: { date: string; checks: number; failures: number }[];
+};
+export type GithubActivity = {
+	kind: "star" | "fork" | "create" | "push";
+	/** Of a fork, the repository it was made from. */
+	repo: string;
+	url: string;
+	at: string;
 };
 export type Status = {
 	state: ServiceState | "partial";

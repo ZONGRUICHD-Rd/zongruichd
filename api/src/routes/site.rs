@@ -12,6 +12,7 @@ use crate::AppState;
 use crate::config::Settings;
 use crate::error::{ApiError, ApiResult};
 use crate::extract::{Admin, AdminWrite, Body, Params, Validate};
+use crate::github;
 use crate::language::{InLanguage, Language, Translations, prefer, take};
 use crate::routes::no_store;
 use crate::services;
@@ -121,6 +122,8 @@ pub struct Content {
     pub sections: Sections,
     pub contacts: Vec<Contact>,
     pub sites: Vec<SiteLink>,
+    /// Whose activity on GitHub the home page shows; empty for none.
+    pub github_login: String,
     pub footer_note: String,
     #[serde(skip_serializing_if = "Translations::is_empty")]
     pub translations: Translations<ContentText>,
@@ -169,6 +172,7 @@ impl Default for Content {
             sections: Sections::default(),
             contacts: Vec::new(),
             sites: Vec::new(),
+            github_login: String::new(),
             footer_note: String::new(),
             translations: Translations::new(),
         }
@@ -198,6 +202,10 @@ impl Content {
                 validate::line("sections", &mut text.label, 0, 40)?;
                 validate::paragraph("sections", &mut text.intro, 0, 300)?;
             }
+        }
+        self.github_login = self.github_login.trim().to_owned();
+        if !self.github_login.is_empty() && !github::is_login(&self.github_login) {
+            return Err(ApiError::field(&["body", "content", "githubLogin"], "请填写 GitHub 用户名，不是网址"));
         }
         validate::at_most("contacts", self.contacts.len(), 12)?;
         for contact in &mut self.contacts {
