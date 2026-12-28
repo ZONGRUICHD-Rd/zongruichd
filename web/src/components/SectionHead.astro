@@ -2,7 +2,7 @@
 import type { SectionHeading } from "@/types/api";
 
 interface Props {
-	section: SectionHeading;
+	section: Pick<SectionHeading, "label"> & Partial<SectionHeading>;
 	id: string;
 	more?: { href: string; name: string };
 }

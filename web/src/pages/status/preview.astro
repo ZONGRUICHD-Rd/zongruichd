@@ -1,0 +1,12 @@
+---
+import StatusPreview from "@components/StatusPreview.astro";
+import { getStatus } from "@utils/api-server";
+
+// Only the part of the home page that has to be newer than the rest of it.
+export const partial = true;
+
+const status = await getStatus(Astro.locals.language);
+Astro.response.headers.set("Cache-Control", "public, max-age=15, s-maxage=30");
+Astro.response.headers.set("X-Robots-Tag", "noindex");
+---
+<StatusPreview status={status} />

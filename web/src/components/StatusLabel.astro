@@ -1,0 +1,12 @@
+---
+import type { Status } from "@/types/api";
+
+interface Props {
+	state: Status["state"];
+	overall?: boolean;
+}
+const { overall, state } = Astro.props;
+const { text } = Astro.locals;
+const words = overall ? text.overall : text.serviceState;
+---
+<span class="status-label" data-unknown={words.unknown}><span class={`dot dot--${state}`}></span><span>{words[state]}</span></span>

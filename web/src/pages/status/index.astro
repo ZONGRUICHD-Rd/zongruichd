@@ -1,0 +1,64 @@
+---
+import ServiceStatus from "@components/ServiceStatus.astro";
+import StatusBars from "@components/StatusBars.astro";
+import StatusLabel from "@components/StatusLabel.astro";
+import Page from "@layouts/Page.astro";
+import { getStatus } from "@utils/api-server";
+import { formatDateTime } from "@utils/date-utils";
+import { bars, DAYS, DAYS_ON_PHONE, duration, percent } from "@utils/status";
+
+const { language, text } = Astro.locals;
+const { state, checkedAt, today, groups, outages } = await getStatus(language);
+// Old news is worse than none here, so it is kept for a moment only.
+Astro.response.headers.set("Cache-Control", "public, max-age=15, s-maxage=30");
+
+function lasted(start: string, end: string | null) {
+	if (!end) return text.ongoing;
+	const minutes = Math.round((Date.parse(end) - Date.parse(start)) / 60_000);
+	return duration(text, Math.max(1, minutes));
+}
+---
+<Page title={text.status} description={text.statusSummary}>
+    <ServiceStatus checkedAt={checkedAt}>
+        <header class="page-head status-head" role="status">
+            <h1 class="serif"><StatusLabel state={state} overall /></h1>
+            {checkedAt && <p>{text.checkedAt(formatDateTime(checkedAt))}</p>}
+        </header>
+        {groups.map((group) => (
+            <section class="status-group">
+                <h2 class="serif">{group.name}</h2>
+                <ul>
+                    {group.services.map((service) => (
+                        <li class="service">
+                            <div class="service-line">
+                                <h3>{service.name}</h3>
+                                <StatusLabel state={service.state} />
+                            </div>
+                            <StatusBars bars={bars(text, today, [service])} />
+                            <div class="service-line service-scale">
+                                <span class="wide-only">{text.daysAgo(DAYS)}</span>
+                                <span class="narrow-only">{text.daysAgo(DAYS_ON_PHONE)}</span>
+                                {service.uptime !== null && <span>{text.uptime(percent(service.uptime))}</span>}
+                                <span>{text.today}</span>
+                            </div>
+                        </li>
+                    ))}
+                </ul>
+            </section>
+        ))}
+        <section class="status-group">
+            <h2 class="serif">{text.outages}</h2>
+            {outages.length === 0 && <p class="empty">{text.noOutages}</p>}
+            <ul class="outages">
+                {outages.map((outage) => (
+                    <li>
+                        <time datetime={outage.startedAt}>{formatDateTime(outage.startedAt)}</time>
+                        <span>{outage.service}<small>{outage.group}</small></span>
+                        <span class="lasted">{lasted(outage.startedAt, outage.endedAt)}</span>
+                    </li>
+                ))}
+            </ul>
+        </section>
+        <p class="status-note">{text.statusNote}</p>
+    </ServiceStatus>
+</Page>

@@ -350,7 +350,7 @@ a.tag[aria-current] { background: var(--ink); color: var(--bg) }
 
 /* ---------- Status ---------- */
 
-.status-head h1 { display: flex; align-items: baseline; gap: 0.45em }
+.status-head .status-label { align-items: baseline; gap: 0.45em }
 .status-head .dot { width: 0.42em; height: 0.42em; translate: 0 -0.12em }
 .status-group { margin-top: clamp(2.5rem, 5vw, 4rem) }
 .status-group h2 { margin-bottom: 1rem; font-size: 1.75rem }
@@ -358,7 +358,8 @@ a.tag[aria-current] { background: var(--ink); color: var(--bg) }
 .service:last-child { border-bottom: 1px solid var(--line) }
 .service-line { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem }
 .service h3 { font-size: 1.1875rem }
-.service-state { display: inline-flex; align-items: center; gap: 0.5rem; color: var(--ink-soft) }
+.status-label { display: inline-flex; align-items: center; gap: 0.5rem }
+.service .status-label { color: var(--ink-soft) }
 .service-scale { color: var(--ink-muted); font-size: 0.9375rem; font-variant-numeric: tabular-nums }
 .bars { display: flex; gap: clamp(1px, 0.25vw, 3px); height: 2.25rem; margin-block: 0.875rem 0.5rem }
 .bar { flex: 1; border-radius: 2px; background: var(--line) }
@@ -392,6 +393,12 @@ a.tag[aria-current] { background: var(--ink); color: var(--bg) }
 .outages small { margin-left: 0.75rem; font-size: 0.9375rem }
 .status-note { margin-top: 2rem; max-width: var(--measure); color: var(--ink-muted); font-size: 0.9375rem }
 .narrow-only { display: none }
+/* On the home page: one line of bars for each group */
+.status-now { margin-bottom: 1.5rem; font-size: 1.1875rem }
+.service--short { padding-block: 1.125rem 0.75rem }
+.service--short:last-child { border-bottom: 0 }
+.service-end { display: inline-flex; align-items: baseline; gap: 1.25rem }
+.service-uptime { color: var(--ink-muted); font-size: 0.9375rem; font-variant-numeric: tabular-nums }
 @media (max-width: 640px) {
     .bar:nth-child(-n + 60), .wide-only { display: none }
     .narrow-only { display: inline }

@@ -1,0 +1,93 @@
+---
+interface Props {
+	checkedAt: string | null;
+	/** Where to ask for news, if not at the address of the page. */
+	source?: string;
+}
+const { checkedAt, source } = Astro.props;
+---
+<service-status data-checked={checkedAt} data-source={source}><slot /></service-status>
+
+<script>
+const EVERY = 60_000;
+/** As long as the API trusts a check. */
+const TRUSTED = 5 * EVERY;
+
+/** Keeps the page up to date, and tells about a day under the pointer. */
+class ServiceStatus extends HTMLElement {
+	timer = 0;
+	tip = document.createElement("div");
+
+	connectedCallback() {
+		this.tip.className = "bar-tip";
+		this.tip.hidden = true;
+		document.body.append(this.tip);
+		this.addEventListener("pointerover", this.point);
+		this.addEventListener("pointerleave", this.hide);
+		addEventListener("scroll", this.hide, { passive: true });
+		this.timer = window.setInterval(() => this.refresh(), EVERY);
+		// This page may come from a cache that is minutes old.
+		if (this.dataset.source) this.refresh();
+		document.addEventListener("visibilitychange", this.wake);
+	}
+
+	disconnectedCallback() {
+		clearInterval(this.timer);
+		this.tip.remove();
+		removeEventListener("scroll", this.hide);
+		document.removeEventListener("visibilitychange", this.wake);
+	}
+
+	wake = () => {
+		if (!document.hidden) this.refresh();
+	};
+
+	hide = () => {
+		this.tip.hidden = true;
+	};
+
+	point = (event: PointerEvent) => {
+		const bar = (event.target as Element).closest<HTMLElement>("[data-tip]");
+		this.tip.hidden = !bar;
+		if (!bar) return;
+		this.tip.textContent = bar.dataset.tip ?? "";
+		const place = bar.getBoundingClientRect();
+		const half = this.tip.offsetWidth / 2 + 8;
+		const middle = place.left + place.width / 2;
+		const right = document.documentElement.clientWidth - half;
+		this.tip.style.left = `${Math.max(half, Math.min(right, middle))}px`;
+		this.tip.style.top = `${place.top}px`;
+	};
+
+	async refresh() {
+		if (document.hidden) return;
+		try {
+			const response = await fetch(this.dataset.source ?? location.href);
+			if (!response.ok) throw new Error();
+			const page = new DOMParser().parseFromString(
+				await response.text(),
+				"text/html",
+			);
+			const next = page.querySelector<HTMLElement>("service-status");
+			if (!next || next.dataset.checked === this.dataset.checked) return;
+			this.dataset.checked = next.dataset.checked;
+			this.hide();
+			this.replaceChildren(...next.childNodes);
+		} catch {
+			// What was true a while ago may not be true now.
+			const age = Date.now() - Date.parse(this.dataset.checked ?? "");
+			if (!(age < TRUSTED)) this.forget();
+		}
+	}
+
+	forget() {
+		for (const label of this.querySelectorAll<HTMLElement>("[data-unknown]")) {
+			const [dot, word] = label.children;
+			dot.className = "dot dot--unknown";
+			word.textContent = label.dataset.unknown ?? "";
+		}
+	}
+}
+
+customElements.define("service-status", ServiceStatus);
+</script>

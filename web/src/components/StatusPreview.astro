@@ -1,0 +1,39 @@
+---
+import ServiceStatus from "@components/ServiceStatus.astro";
+import StatusBars from "@components/StatusBars.astro";
+import StatusLabel from "@components/StatusLabel.astro";
+import { bars, DAYS, DAYS_ON_PHONE, percent, together } from "@utils/status";
+import { url } from "@utils/url-utils";
+import type { Status } from "@/types/api";
+
+interface Props {
+	status: Status;
+}
+const { text } = Astro.locals;
+const { checkedAt, groups, state, today } = Astro.props.status;
+---
+<ServiceStatus checkedAt={checkedAt} source={url("/status/preview/")}>
+    <p class="status-now" role="status"><StatusLabel state={state} overall /></p>
+    <ul>
+        {groups.map((group) => {
+            const all = together(group.services);
+            return (
+                <li class="service service--short">
+                    <div class="service-line">
+                        <h3>{group.name}</h3>
+                        <span class="service-end">
+                            {all.uptime !== null && <span class="service-uptime">{percent(all.uptime)}%</span>}
+                            <StatusLabel state={all.state} />
+                        </span>
+                    </div>
+                    <StatusBars bars={bars(text, today, group.services)} />
+                </li>
+            );
+        })}
+    </ul>
+    <div class="service-line service-scale">
+        <span class="wide-only">{text.daysAgo(DAYS)}</span>
+        <span class="narrow-only">{text.daysAgo(DAYS_ON_PHONE)}</span>
+        <span>{text.today}</span>
+    </div>
+</ServiceStatus>

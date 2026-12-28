@@ -44,6 +44,7 @@ export default {
 	unavailable: "網站暫時無法造訪，請稍後再來。",
 
 	status: "服務狀態",
+	statusDetails: "查看詳情",
 	statusSummary: "各項服務的運作狀態與中斷紀錄。",
 	statusNote:
 		"灰色表示當天沒有紀錄。檢查由伺服器自己進行，它整體離線時不會留下紀錄。",
@@ -53,7 +54,12 @@ export default {
 		down: "服務中斷",
 		unknown: "暫無檢查結果",
 	},
-	serviceState: { up: "正常", down: "中斷", unknown: "未知" },
+	serviceState: {
+		up: "正常",
+		partial: "部分中斷",
+		down: "中斷",
+		unknown: "未知",
+	},
 	checkedAt: (time) => `最近檢查：${time}，每分鐘一次`,
 	uptime: (percent) => `90 天可用率 ${percent}%`,
 	daysAgo: (days) => `${days} 天前`,

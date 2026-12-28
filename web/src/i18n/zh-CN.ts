@@ -46,6 +46,7 @@ export default {
 	unavailable: "网站暂时无法访问，请稍后再来。",
 
 	status: "服务状态",
+	statusDetails: "查看详情",
 	statusSummary: "各项服务的运行状态与中断记录。",
 	statusNote:
 		"灰色表示当天没有记录。检查由服务器自己进行，它整体离线时不会留下记录。",
@@ -55,7 +56,12 @@ export default {
 		down: "服务中断",
 		unknown: "暂无检查结果",
 	},
-	serviceState: { up: "正常", down: "中断", unknown: "未知" },
+	serviceState: {
+		up: "正常",
+		partial: "部分中断",
+		down: "中断",
+		unknown: "未知",
+	},
 	checkedAt: (time: string) => `最近检查：${time}，每分钟一次`,
 	uptime: (percent: string) => `90 天可用率 ${percent}%`,
 	daysAgo: (days: number) => `${days} 天前`,

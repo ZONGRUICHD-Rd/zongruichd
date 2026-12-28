@@ -1,0 +1,8 @@
+---
+import type { Bar } from "@utils/status";
+
+interface Props {
+	bars: Bar[];
+}
+---
+<div class="bars" aria-hidden="true">{Astro.props.bars.map((bar) => <i class={`bar bar--${bar.kind}`} data-tip={bar.tip}></i>)}</div>

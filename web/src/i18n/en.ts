@@ -45,6 +45,7 @@ export default {
 	unavailable: "This site is temporarily unavailable. Please come back later.",
 
 	status: "Status",
+	statusDetails: "Details",
 	statusSummary: "Whether each service is running, and past outages.",
 	statusNote:
 		"Grey days have no record. The server does the checking itself, so nothing is recorded while all of it is offline.",
@@ -54,7 +55,12 @@ export default {
 		down: "Services are down",
 		unknown: "No results yet",
 	},
-	serviceState: { up: "Running", down: "Down", unknown: "Unknown" },
+	serviceState: {
+		up: "Running",
+		partial: "Partly down",
+		down: "Down",
+		unknown: "Unknown",
+	},
 	checkedAt: (time) => `Last checked ${time} (UTC+8), once a minute`,
 	uptime: (percent) => `${percent}% up in 90 days`,
 	daysAgo: (days) => `${days} days ago`,

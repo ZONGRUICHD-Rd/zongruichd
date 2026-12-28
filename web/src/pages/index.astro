@@ -2,16 +2,23 @@
 import Entries from "@components/Entries.astro";
 import ProjectRow from "@components/ProjectRow.astro";
 import SectionHead from "@components/SectionHead.astro";
+import StatusPreview from "@components/StatusPreview.astro";
 import Page from "@layouts/Page.astro";
-import { getArchive, getGallery, getProjects } from "@utils/api-server";
+import {
+	getArchive,
+	getGallery,
+	getProjects,
+	getStatus,
+} from "@utils/api-server";
 import { url } from "@utils/url-utils";
 
 const { hasGallery, language, site, text } = Astro.locals;
 const { avatarUrl, epitaph, heroLines, name, sections, sites } = site.content;
-const [projects, archive, gallery] = await Promise.all([
+const [projects, archive, gallery, status] = await Promise.all([
 	getProjects(language),
 	getArchive(),
 	hasGallery ? getGallery() : [],
+	getStatus(language),
 ]);
 const lines = heroLines.length > 0 ? heroLines : [epitaph].filter(Boolean);
 
@@ -43,6 +50,13 @@ const jsonLd = {
         <section class="section" aria-labelledby="works">
             <SectionHead section={sections.works} id="works" more={projects.length > 3 ? { href: url("/projects/"), name: text.allWorks } : undefined} />
             <ul class="projects">{projects.slice(0, 3).map((project) => <ProjectRow project={project} />)}</ul>
+        </section>
+    }
+
+    {status.groups.length > 0 &&
+        <section class="section" aria-labelledby="status">
+            <SectionHead section={{ label: text.status }} id="status" more={{ href: url("/status/"), name: text.statusDetails }} />
+            <StatusPreview status={status} />
         </section>
     }
 
