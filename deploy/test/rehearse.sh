@@ -135,4 +135,13 @@ grep -q 'previous release is serving again' "$WORK/push.log" || fail "no rollbac
 [[ "$(readlink -f /srv/zongrui/current)" == "$GOOD" ]] || fail "current was not switched back"
 check_site
 
+step "files of the release before"
+[[ "$(readlink -f /srv/zongrui/previous)" == "$GOOD" ]] || fail "the release before is not kept in reach"
+mkdir -p "$WORK/older/web/dist/client/_astro"
+echo 'a{}' > "$WORK/older/web/dist/client/_astro/older.css"
+chmod -R a+rX "$WORK/older"
+ln -sfn "$WORK/older" /srv/zongrui/previous
+expect 200 /_astro/older.css immutable
+expect 404 /_astro/none.css
+
 step "all good"

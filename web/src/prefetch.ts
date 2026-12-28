@@ -33,9 +33,7 @@ export function prefetchPages() {
 	addEventListener("pointerover", point, { passive: true });
 	addEventListener("touchstart", point, { passive: true });
 	addEventListener("focusin", point);
-	addEventListener("load", () => {
-		for (const link of document.querySelectorAll<HTMLAnchorElement>(MENU)) {
-			load(link);
-		}
-	});
+	for (const link of document.querySelectorAll<HTMLAnchorElement>(MENU)) {
+		load(link);
+	}
 }

@@ -133,6 +133,8 @@ point_current_at() {
 
 log "switching to the new release"
 trap - ERR
+# nginx still serves its scripts and styles to pages from a cache.
+[[ -z "$PREVIOUS" ]] || ln -sfn "$PREVIOUS" "$BASE/previous"
 point_current_at "$RELEASE"
 use_units "$RELEASE"
 start
