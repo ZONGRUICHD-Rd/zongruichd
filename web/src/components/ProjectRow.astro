@@ -6,13 +6,15 @@ import Drawing from "./Drawing.astro";
 interface Props {
 	project: Project;
 	level?: "h2" | "h3";
+	/** Seen without scrolling. */
+	first?: boolean;
 }
-const { project, level: Heading = "h3" } = Astro.props;
+const { project, level: Heading = "h3", first } = Astro.props;
 ---
 <li class="project">
     <div class="project-art" style={`view-transition-name: project-${project.slug}`}>
         {project.coverUrl
-            ? <img src={project.coverUrl} alt="" loading="lazy" decoding="async">
+            ? <img src={project.coverUrl} alt="" loading={first ? "eager" : "lazy"} fetchpriority={first ? "high" : undefined} decoding="async">
             : <Drawing about={`${project.title} ${project.kicker} ${project.summary}`} />}
     </div>
     <div>

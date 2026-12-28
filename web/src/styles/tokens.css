@@ -1,4 +1,4 @@
-/* The palette. `theme.js` puts `.dark` on <html> before the first paint. */
+/* The palette. `first.js` puts `.dark` on <html> before the first paint. */
 :root {
     /* The same in both themes: drawings and the footer. */
     --slate: #141413;

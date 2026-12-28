@@ -29,7 +29,7 @@ check_site() {
   expect 200 /gallery/
   expect 308 /about/ "location: /"
   expect 200 /console/ 'cache-control: no-store'
-  expect 200 /theme.js
+  expect 200 /speculation-rules.json 'speculationrules\+json'
   expect 200 /api/v1/site
   expect 200 /rss.xml
   expect 200 /articles/rss.xml

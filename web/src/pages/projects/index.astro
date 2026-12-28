@@ -12,6 +12,6 @@ const projects = await getProjects(language);
         <h1 class="serif">{section.label}</h1>
         {section.intro && <p>{section.intro}</p>}
     </header>
-    <ul class="projects">{projects.map((project) => <ProjectRow project={project} level="h2" />)}</ul>
+    <ul class="projects">{projects.map((project, index) => <ProjectRow project={project} level="h2" first={index === 0} />)}</ul>
     {projects.length === 0 && <p class="empty">{text.noWorks}</p>}
 </Page>

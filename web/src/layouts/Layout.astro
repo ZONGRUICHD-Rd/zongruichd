@@ -1,10 +1,13 @@
 ---
 import "@fontsource-variable/instrument-sans";
 import "@fontsource-variable/source-serif-4";
-import "@fontsource/noto-serif-sc/400.css";
+import simplifiedSerif from "@fontsource/noto-serif-sc/400.css?url";
 import traditionalSerif from "@fontsource/noto-serif-tc/400.css?url";
+import sans from "@fontsource-variable/instrument-sans/files/instrument-sans-latin-wght-normal.woff2?url";
+import serif from "@fontsource-variable/source-serif-4/files/source-serif-4-latin-wght-normal.woff2?url";
 import "../styles/tailwind.css";
 import "../styles/index.css";
+import first from "../first.js?url";
 import { url } from "../utils/url-utils";
 
 interface Props {
@@ -24,6 +27,8 @@ const pageTitle = title ? `${title} - ${name}` : seoTitle || name;
 const description = Astro.props.description || seoDescription || pageTitle;
 // The server sits behind a proxy, so only the path of the request is right.
 const canonical = new URL(Astro.url.pathname, Astro.site).href;
+const fonts = [simplifiedSerif];
+if ([language, written].includes("zh-Hant")) fonts.push(traditionalSerif);
 const image = new URL(Astro.props.image || avatarUrl, Astro.site).href;
 ---
 
@@ -53,9 +58,9 @@ const image = new URL(Astro.props.image || avatarUrl, Astro.site).href;
 		<meta name="twitter:description" content={description}>
 		<meta name="twitter:image" content={image}>
 
-		{[language, written].includes("zh-Hant") && <link rel="stylesheet" href={traditionalSerif}>}
+		{[sans, serif].map((font) => <link rel="preload" as="font" type="font/woff2" href={font} crossorigin>)}
 		<!-- Set the theme before the page is rendered to avoid a flash -->
-		<script is:inline src={url("/theme.js")}></script>
+		<script is:inline src={first} data-fonts={fonts.join(" ")}></script>
 		<slot name="head"></slot>
 	</head>
 	<body>
@@ -65,4 +70,7 @@ const image = new URL(Astro.props.image || avatarUrl, Astro.site).href;
 
 <script>
 import "../islands";
+import { prefetchPages } from "../prefetch";
+
+prefetchPages();
 </script>

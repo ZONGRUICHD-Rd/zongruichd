@@ -9,7 +9,9 @@ import {
 	textIn,
 } from "@/i18n";
 
-const HTML_CACHE = "public, max-age=30, s-maxage=300, stale-if-error=604800";
+// Long enough for a page loaded in advance to be still there at the click.
+const HTML_CACHE =
+	"public, max-age=60, s-maxage=300, stale-while-revalidate=600, stale-if-error=604800";
 
 function unavailable(language: Language) {
 	const text = textIn(language);
@@ -73,6 +75,7 @@ export const onRequest = defineMiddleware(async (context, next) => {
 				cacheable ? HTML_CACHE : "no-store",
 			);
 		}
+		response.headers.set("Speculation-Rules", '"/speculation-rules.json"');
 		// Every language has the same address.
 		response.headers.set("Vary", "Accept-Language, Cookie");
 		return response;
